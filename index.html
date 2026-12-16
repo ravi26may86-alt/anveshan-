@@ -1,0 +1,3037 @@
+<!--
+  Copyright © 2026 Ravi Kumar. All Rights Reserved.
+  This software and its visual design, educational workflows, and content ("anveshan / अन्वेषण") are proprietary.
+  No part of this repository may be copied, modified, distributed, or used to create derivative works without prior written permission from the copyright holder.
+-->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>anveshan / अन्वेषण — Teaching is about learning first</title>
+  <meta name="description" content="anveshan (अन्वेषण) — A calm, respectful learning and peer-support platform for primary and upper-primary government-school teachers in India. सिखाने की शुरुआत सीखने से होती है।" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600&family=Mukta:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#F3F0DE',
+            cream: '#FAF9F2',
+            sage: '#B6C8B0',
+            sageLight: '#E5EDE2',
+            sageDark: '#6C7D6B',
+            sand: '#DFC69F',
+            sandLight: '#F3EAD6',
+            slateDark: '#2E3849',
+            slateMuted: '#4B5866',
+            terracotta: '#A6715C',
+            coral: '#CB8A6F',
+            periwinkle: '#7C88A4'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F3F0DE;
+      color: #2E3849;
+      font-family: 'Mukta', 'Hind', 'Poppins', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-latin {
+      font-family: 'Poppins', sans-serif;
+    }
+    .devanagari-safe {
+      line-height: 1.75;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F3F0DE; }
+    ::-webkit-scrollbar-thumb { background: #B6C8B0; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen selection:bg-[#B6C8B0]/40">
+  <div id="root"></div>
+
+  <!-- React 18, ReactDOM, Babel Standalone & Firebase Modular SDK -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="module">
+    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore, collection, doc, setDoc, getDocs, onSnapshot
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    window.AnveshanFirebase = {
+      initializeApp, getApps, getAuth, signInAnonymously,
+      getFirestore, collection, doc, setDoc, getDocs, onSnapshot
+    };
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, createContext, useContext } = React;
+
+    // =========================================================================
+    // 1. CLOUD SYNC CONFIGURATION (OPTIONAL: PASTE FIREBASE CONFIG HERE OR IN ADMIN)
+    // =========================================================================
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      storageBucket: "",
+      messagingSenderId: "",
+      appId: ""
+    };
+
+    const LS_PREFIX = 'anveshan_portal_v3_';
+    const lsGet = (k, fb) => {
+      try { const v = localStorage.getItem(LS_PREFIX + k); return v ? JSON.parse(v) : fb; }
+      catch { return fb; }
+    };
+    const lsSet = (k, v) => {
+      try { localStorage.setItem(LS_PREFIX + k, JSON.stringify(v)); } catch {}
+    };
+
+    // =========================================================================
+    // 2. BILINGUAL DICTIONARY (HINDI DEFAULT + ENGLISH SWITCH — ONE AT A TIME)
+    // =========================================================================
+    const COPY = {
+      hi: {
+        brand: 'अन्वेषण',
+        brandEn: 'anveshan',
+        tagline: 'सिखाने की शुरुआत सीखने से होती है',
+        taglineSub: 'Teaching is about learning first.',
+        langBtn: 'हिन्दी | English',
+        loginTitle: 'अपने खाते में प्रवेश करें',
+        signupTitle: 'नया शिक्षक खाता बनाएं',
+        forgotTitle: 'पासवर्ड रीसेट करें',
+        tabLogin: 'लॉग इन',
+        tabSignup: 'साइन अप',
+        nameLabel: 'आपका पूरा नाम',
+        namePh: 'उदा. रेखा शर्मा',
+        emailLabel: 'ईमेल पता',
+        emailPh: 'name@example.com',
+        pwdLabel: 'पासवर्ड',
+        pwdPh: 'अपना पासवर्ड दर्ज करें',
+        forgotLink: 'पासवर्ड भूल गए?',
+        noPhoneHint: 'मोबाइल नंबर की आवश्यकता नहीं है।',
+        privacyNote: 'हम आपके ईमेल की सुरक्षा का ध्यान रखेंगे और इसका उपयोग केवल आपके अन्वेषण अकाउंट से जुड़ी ज़रूरी गतिविधियों के लिए करेंगे।',
+        consentHeading: 'प्रोटोटाइप परीक्षण सहमति (Consent)',
+        consentDesc: 'यह अन्वेषण का एक सहयोगात्मक प्रोटोटाइप है। आपकी गतिविधि और प्रतिक्रिया प्लेटफॉर्म को शिक्षकों के लिए अधिक उपयोगी बनाने में मदद करेगी। कृपया बच्चों के नाम, फोटो या पहचान से जुड़ी कोई जानकारी साझा न करें।',
+        consentCheck: 'मैं समझता/समझती हूँ और इस प्रोटोटाइप परीक्षण में भाग लेने की सहमति देता/देती हूँ।',
+        btnLogin: 'लॉग इन करें',
+        btnSignup: 'पुष्टि लिंक भेजें और आगे बढ़ें',
+        btnReset: 'रीसेट लिंक भेजें',
+        resetSent: 'आपके ईमेल पते पर पासवर्ड रीसेट लिंक भेज दिया गया है (सिमुलेटेड)।',
+        // S02 Email confirm
+        confirmHeading: 'अपने ईमेल की पुष्टि करें',
+        confirmBody: 'हमने आपके इनबॉक्स में एक सत्यापन लिंक भेजा है। यह केवल आपके ईमेल नियंत्रण की पुष्टि करता है—शिक्षक समुदाय पात्रता की जाँच अगले चरण में होगी।',
+        btnConfirmDone: 'ईमेल पुष्टि पूर्ण करें (आगे बढ़ें)',
+        btnResend: 'लिंक पुनः भेजें',
+        btnExpiredToggle: 'समाप्त लिंक (Expired) स्थिति देखें',
+        expiredMsg: 'यह पुष्टि लिंक समाप्त हो गया है। कृपया नया लिंक मंगाएं।',
+        // S03 Teacher Context
+        ctxHeading: 'शिक्षक संदर्भ परिचय',
+        ctxSub: 'यह समुदाय प्राथमिक और उच्च-प्राथमिक सरकारी शिक्षकों के लिए है। ईमेल पुष्टि शिक्षक प्रमाण नहीं है; यह संक्षिप्त जानकारी आपके अनुभव को प्रासंगिक बनाती है।',
+        roleLabel: 'आपकी भूमिका',
+        roles: {
+          primary: 'प्राथमिक शिक्षक (कक्षा 1–5)',
+          upper: 'उच्च-प्राथमिक शिक्षक (कक्षा 6–8)',
+          head: 'प्रधानाध्यापक / संकुल समन्वयक'
+        },
+        stateLabel: 'राज्य (समाचार और सामग्री के लिए)',
+        districtLabel: 'ज़िला (सामान्य संदर्भ)',
+        districtPh: 'उदा. पटना / लखनऊ / जयपुर',
+        subjectsLabel: 'मुख्य विषय',
+        ctxSaveBtn: 'सहेजें और आगे बढ़ें',
+        // S04 Persona
+        personaPrompt: 'आप स्वयं को किस रूप में देखते हैं?',
+        personaSub: 'एक ही खाते में आप शिक्षक (योगदानकर्ता) और विद्यार्थी (सीखने वाले) दोनों रूपों में सहजता से आ-जा सकते हैं।',
+        pTeacher: 'शिक्षक',
+        pTeacherDesc: 'अपने अनुभव, पाठ योजनाएं और शिक्षण सामग्री साथी शिक्षकों के साथ साझा करें।',
+        pLearner: 'विद्यार्थी',
+        pLearnerDesc: 'साथी शिक्षकों की सामग्री से सीखें। (यह आपकी अपनी सीखने की भूमिका है, छात्रों का अलग खाता नहीं।)',
+        pBoth: 'दोनों',
+        pBothDesc: 'सीखने और साझा करने—दोनों स्थानों का अपनी सुविधा अनुसार उपयोग करें।',
+        // S05 Inspiration
+        inspHeading: 'कौन-से शिक्षक या शिक्षार्थी आपको प्रेरित करते हैं?',
+        inspNote: 'यह कोई व्यक्तित्व परीक्षण (Personality Test) नहीं है। आपकी पसंद केवल भविष्य के सामग्री सुझावों के लिए एक संकेत है, जिसे आप कभी भी बदल या छोड़ सकते हैं। यह जानकारी डिफ़ॉल्ट रूप से निजी रहती है।',
+        educatorsList: 'प्रेरक शिक्षक (Educators)',
+        learnersList: 'प्रेरक शिक्षार्थी (Learners)',
+        addFavTeacher: 'अपने पसंदीदा शिक्षक को जोड़ें',
+        addFavLearner: 'अपने पसंदीदा शिक्षार्थी को जोड़ें',
+        childWarn: 'महत्वपूर्ण: कृपया किसी बच्चे का नाम, स्कूल का नाम, फोटो या सटीक पहचान साझा न करें। केवल व्यापक संदर्भ लिखें।',
+        // S06 Profile
+        profileIntro: 'अपने बारे में कुछ बताएं, जिससे ‘अन्वेषण’ सदस्य आपको बेहतर समझ सकें',
+        profileIntroSub: 'प्रत्येक जानकारी के सामने चुनें कि वह सार्वजनिक (सभी शिक्षकों को दिखे) हो या निजी (केवल आपको दिखे)।',
+        pubBadge: 'सार्वजनिक',
+        privBadge: 'निजी',
+        // Home & Workspaces
+        searchPh: 'लोगों, पोस्ट, पाठ्यक्रम और सामग्री खोजें...',
+        yourSpaces: 'आपके स्थान',
+        spaceTeacher: 'शिक्षक',
+        spaceStudent: 'विद्यार्थी',
+        learningCommTitle: 'एक सीखने वाला समुदाय',
+        learningCommBody: 'जो आप जानते हैं उसे साझा करें। जो दूसरे जानते हैं उसे जानें।',
+        learningCommTags: 'सीखें • साझा करें • बढ़ें',
+        postHeading: 'पोस्ट',
+        postPh: 'अन्वेषण समुदाय के साथ कुछ साझा करें...',
+        postBtn: 'पोस्ट करें',
+        tellUsBtn: 'हमें बताएं',
+        fromCommunity: 'समुदाय की पोस्ट',
+        eduNews: 'शिक्षा समाचार',
+        indiaPill: 'भारत',
+        yourStatePill: 'आपका राज्य',
+        primaryPill: 'प्राथमिक',
+        upperPill: 'उच्च-प्राथमिक',
+        forYou: 'आपके लिए',
+        smallDiscovery: 'एक छोटी सी खोज',
+        didYouKnow: 'क्या आप जानते हैं?',
+        feedbackBtn: 'परीक्षण प्रतिक्रिया दें',
+        myProfile: 'मेरी प्रोफ़ाइल',
+        completedLabel: 'पूर्ण (Completed)',
+        notCompletedLabel: 'अपूर्ण (Not completed)',
+        continueLater: 'बाद में जारी रखें',
+        markCompleted: 'पूर्ण के रूप में चिह्नित करें'
+      },
+      en: {
+        brand: 'anveshan',
+        brandEn: 'anveshan',
+        tagline: 'Teaching is about learning first.',
+        taglineSub: 'सिखाने की शुरुआत सीखने से होती है',
+        langBtn: 'English | हिन्दी',
+        loginTitle: 'Log in',
+        signupTitle: 'Sign up',
+        forgotTitle: 'Reset password',
+        tabLogin: 'Log in',
+        tabSignup: 'Sign up',
+        nameLabel: 'Full name',
+        namePh: 'e.g. Rekha Sharma',
+        emailLabel: 'Email address',
+        emailPh: 'name@example.com',
+        pwdLabel: 'Password',
+        pwdPh: 'Enter your password',
+        forgotLink: 'Forgot password?',
+        noPhoneHint: 'No mobile number required.',
+        privacyNote: 'We’ll protect your email and use it only for essential Anveshan account activities.',
+        consentHeading: 'Prototype Testing Consent',
+        consentDesc: 'This is a collaborative prototype of Anveshan. How you navigate and the feedback you share will help improve the platform for teachers. Please do not share children’s names, photos, or identifying details.',
+        consentCheck: 'I understand and consent to participate in this prototype evaluation.',
+        btnLogin: 'Log in',
+        btnSignup: 'Send confirmation link & continue',
+        btnReset: 'Send reset link',
+        resetSent: 'Password reset instructions have been sent to your email (simulated).',
+        confirmHeading: 'Confirm your email address',
+        confirmBody: 'We sent a verification link to your inbox. This confirms control of your email address only—teacher eligibility is checked in the next step.',
+        btnConfirmDone: 'Complete email confirmation (Continue)',
+        btnResend: 'Resend link',
+        btnExpiredToggle: 'Preview expired-link state',
+        expiredMsg: 'This confirmation link has expired. Please request a new link.',
+        ctxHeading: 'Teacher Context & Eligibility Check',
+        ctxSub: 'This community is designed for primary and upper-primary government-school teachers. Email confirmation does not verify teacher status; this brief context tailors your space.',
+        roleLabel: 'Your role',
+        roles: {
+          primary: 'Primary Teacher (Grades 1–5)',
+          upper: 'Upper-Primary Teacher (Grades 6–8)',
+          head: 'Head Teacher / Cluster Coordinator'
+        },
+        stateLabel: 'State (for relevant news & resources)',
+        districtLabel: 'Broad district',
+        districtPh: 'e.g. Patna / Lucknow / Jaipur',
+        subjectsLabel: 'Primary subjects',
+        ctxSaveBtn: 'Save and continue',
+        personaPrompt: 'Do you see yourself as a…',
+        personaSub: 'Within one teacher account, you can switch freely between Teacher (contributing) and Learner (studying) spaces.',
+        pTeacher: 'Teacher',
+        pTeacherDesc: 'Contribute classroom practices, lesson guides, and learning materials for peers.',
+        pLearner: 'Learner',
+        pLearnerDesc: 'Discover and learn from materials shared by peers. (Your own learner mode, not a student account.)',
+        pBoth: 'Both',
+        pBothDesc: 'Use both learning and contribution spaces as your day requires.',
+        inspHeading: 'Which educators or learners inspire you?',
+        inspNote: 'This is not a personality test. Your choices are transparent, self-reported preference signals to tailor future suggestions—you can skip or edit them anytime. Private by default.',
+        educatorsList: 'Inspiring Educators',
+        learnersList: 'Inspiring Learners',
+        addFavTeacher: 'Add my own favorite teacher',
+        addFavLearner: 'Add my own favorite learner',
+        childWarn: 'Important: Do not include a child’s name, school name, photo, or identifying details. Share only broad context.',
+        profileIntro: 'Help Anveshan members understand you better',
+        profileIntroSub: 'Choose beside each question whether your answer should be Public (visible to teachers) or Private (visible only to you).',
+        pubBadge: 'Public',
+        privBadge: 'Private',
+        searchPh: 'Search people, courses and more...',
+        yourSpaces: 'YOUR SPACES',
+        spaceTeacher: 'Teacher',
+        spaceStudent: 'Student',
+        learningCommTitle: 'A learning community',
+        learningCommBody: 'Share what you know. Discover what others know.',
+        learningCommTags: 'Learn • Share • Grow',
+        postHeading: 'Post',
+        postPh: 'Share something with the Anveshan community...',
+        postBtn: 'Post',
+        tellUsBtn: 'Tell us',
+        fromCommunity: 'From the community',
+        eduNews: 'Education news',
+        indiaPill: 'India',
+        yourStatePill: 'Your state',
+        primaryPill: 'Primary',
+        upperPill: 'Upper-primary',
+        forYou: 'For you',
+        smallDiscovery: 'A small discovery',
+        didYouKnow: 'DID YOU KNOW?',
+        feedbackBtn: 'Give Aspect Feedback',
+        myProfile: 'My profile',
+        completedLabel: 'Completed',
+        notCompletedLabel: 'Not completed',
+        continueLater: 'Continue later',
+        markCompleted: 'Mark as completed'
+      }
+    };
+
+    // =========================================================================
+    // 3. CURATED DATA (MATCHING MOCKUPS 1.PNG, 2.PNG & PRD v3.0)
+    // =========================================================================
+    const STATES_LIST = [
+      'Uttar Pradesh / उत्तर प्रदेश',
+      'Bihar / बिहार',
+      'Rajasthan / राजस्थान',
+      'Madhya Pradesh / मध्य प्रदेश',
+      'Chhattisgarh / छत्तीसगढ़',
+      'Maharashtra / महाराष्ट्र',
+      'Jharkhand / झारखंड',
+      'Uttarakhand / उत्तराखंड'
+    ];
+
+    const INSPIRATION_DATA = {
+      educators: [
+        {
+          id: 'ed-1',
+          nameHi: 'सावित्रीबाई फुले',
+          nameEn: 'Savitribai Phule',
+          roleHi: 'प्रथम महिला शिक्षिका • महाराष्ट्र',
+          roleEn: 'Pioneer Educator • Maharashtra',
+          bioHi: 'भारत की प्रथम महिला शिक्षिका, जिन्होंने 1848 में बालिकाओं और वंचित वर्गों के लिए पहला विद्यालय शुरू किया। उनका मानना था कि ज्ञान ही आत्मसम्मान और समानता की पहली सीढ़ी है। उन्होंने संवाद और करुणा से शिक्षण को जीवंत बनाया।',
+          bioEn: 'India’s first female teacher, who opened the first school for girls and marginalized learners in 1848. She believed knowledge is the foundation of dignity and equality, teaching with patience and compassion.',
+          initials: 'सा',
+          bg: '#A6715C'
+        },
+        {
+          id: 'ed-2',
+          nameHi: 'गिजुभाई बधेका',
+          nameEn: 'Gijubhai Badheka',
+          roleHi: 'बाल-केंद्रित शिक्षाविद् • गुजरात',
+          roleEn: 'Child-Centered Educator • Gujarat',
+          bioHi: '‘दिवास्वप्न’ के लेखक, जिन्होंने रटंत विद्या के स्थान पर कहानी, खेल और जिज्ञासा आधारित प्राथमिक शिक्षण का प्रयोग किया। उन्होंने दिखाया कि सरकारी कक्षाओं में भी बिना भय के बच्चों में पढ़ने की रुचि जगाई जा सकती है।',
+          bioEn: 'Author of "Divaswapna", who replaced rote memorization with storytelling, play, and curiosity in primary classrooms—showing how fear-free dialogue awakens deep reading habits.',
+          initials: 'गि',
+          bg: '#6C7D6B'
+        },
+        {
+          id: 'ed-3',
+          nameHi: 'डॉ. सर्वपल्ली राधाकृष्णन',
+          nameEn: 'Dr. S. Radhakrishnan',
+          roleHi: 'दार्शनिक एवं शिक्षक • भारत',
+          roleEn: 'Philosopher & Teacher • India',
+          bioHi: 'एक समर्पित शिक्षक जिनका मानना था कि सच्चा शिक्षक जीवन भर स्वयं एक विद्यार्थी बना रहता है। वे कक्षा को केवल सूचना देने का स्थान नहीं, बल्कि स्वतंत्र चिंतन और प्रश्न पूछने की प्रयोगशाला मानते थे।',
+          bioEn: 'A devoted teacher who believed a true educator remains a lifelong learner, treating the classroom as a space for independent inquiry rather than one-way lectures.',
+          initials: 'रा',
+          bg: '#7C88A4'
+        },
+        {
+          id: 'ed-4',
+          nameHi: 'मारिया मॉन्टेसरी',
+          nameEn: 'Maria Montessori',
+          roleHi: 'प्रयोगशील शिक्षिका • वैश्विक संदर्भ',
+          roleEn: 'Experimental Educator • Global',
+          bioHi: 'उन्होंने बच्चों के अवलोकन और मूर्त शिक्षण सामग्री (TLM) के माध्यम से स्वयं सीखने की क्षमता को पहचाना। उनका दृष्टिकोण प्राथमिक कक्षाओं में गतिविधि-आधारित शिक्षण की नींव रखता है।',
+          bioEn: 'Through careful observation and tactile learning materials (TLM), she championed children’s natural capacity for self-directed discovery in primary classrooms.',
+          initials: 'मा',
+          bg: '#CB8A6F'
+        }
+      ],
+      learners: [
+        {
+          id: 'lr-1',
+          nameHi: 'एकलव्य (स्व-अध्ययन प्रतीक)',
+          nameEn: 'Eklavya (Self-Directed Learner)',
+          roleHi: 'निरंतर अभ्यास और अवलोकन',
+          roleEn: 'Perseverance & Keen Observation',
+          bioHi: 'सीमित संसाधनों के बावजूद गहरे अवलोकन और निरंतर अभ्यास से कौशल विकसित करने वाले शिक्षार्थी का प्रतीक—जो याद दिलाता है कि सीखने की ललक किसी भी परिस्थिति में रास्ता बना लेती है।',
+          bioEn: 'Represents a learner who builds mastery through keen observation and relentless practice even with limited resources—reminding us that genuine curiosity finds a way.',
+          initials: 'ए',
+          bg: '#6C7D6B'
+        },
+        {
+          id: 'lr-2',
+          nameHi: 'सत्यकाम जाबाल (सत्य-अन्वेषी)',
+          nameEn: 'Satyakama Jabala (Truth-Seeker)',
+          roleHi: 'ईमानदार प्रश्न और प्रकृति से सीख',
+          roleEn: 'Honest Inquiry & Nature Observation',
+          bioHi: 'एक जिज्ञासु शिष्य जिन्होंने अपनी वास्तविकता को बिना संकोच स्वीकार किया और प्रकृति व दैनिक जीवन के अनुभवों से गहन ज्ञान प्राप्त किया।',
+          bioEn: 'A curious student who spoke his truth without hesitation and learned profound lessons by observing nature and everyday life.',
+          initials: 'स',
+          bg: '#7C88A4'
+        }
+      ]
+    };
+
+    const REACTIONS = [
+      { id: 'curious', emoji: '🔍', hi: 'जिज्ञासु', en: 'Curious' },
+      { id: 'learner', emoji: '🌱', hi: 'शिक्षार्थी', en: 'Learner' },
+      { id: 'scientist', emoji: '🧪', hi: 'वैज्ञानिक', en: 'Scientist' },
+      { id: 'philosopher', emoji: '🪷', hi: 'दार्शनिक', en: 'Philosopher' },
+      { id: 'artist', emoji: '🎨', hi: 'कलाकार', en: 'Artist' },
+      { id: 'helpful', emoji: '🤝', hi: 'उपयोगी', en: 'Helpful' }
+    ];
+
+    const SEED_POSTS = [
+      {
+        id: 'p-1',
+        author: 'Rekha Sharma',
+        authorHi: 'रेखा शर्मा',
+        roleHi: 'प्राथमिक शिक्षक • उत्तर प्रदेश',
+        roleEn: 'Primary teacher • Uttar Pradesh',
+        textEn: 'Today my students explored how seeds grow.',
+        textHi: 'आज बच्चों ने बीजों के अंकुरण को समझा। कक्षा में स्थानीय चना और मूंग के बीजों से रोज़ अवलोकन चार्ट बनाया।',
+        reactions: { helpful: 12, curious: 4 },
+        comments: [
+          { id: 'c1', author: 'Manoj Kumar', text: 'बहुत सुंदर गतिविधि! बच्चे खुद पानी देने की ज़िम्मेदारी लेते हैं तो सीखना स्थायी होता है।' }
+        ],
+        reachLimited: false
+      },
+      {
+        id: 'p-2',
+        author: 'Manoj Kumar',
+        authorHi: 'मनोज कुमार',
+        roleHi: 'उच्च-प्राथमिक शिक्षक • राजस्थान',
+        roleEn: 'Upper-primary teacher • Rajasthan',
+        textEn: 'A question that helped my class think differently: “What evidence do you see?”',
+        textHi: 'एक सवाल जिसने मेरी कक्षा के सोचने का तरीका बदल दिया: “आपको क्या प्रमाण दिखाई देता है?”',
+        reactions: { philosopher: 8, curious: 5 },
+        comments: [
+          { id: 'c2', author: 'Rekha Sharma', text: 'गणित और विज्ञान दोनों में यह प्रश्न बच्चों को तर्क करने के लिए प्रेरित करता है।' }
+        ],
+        reachLimited: false
+      },
+      {
+        id: 'p-mod',
+        author: 'समुदाय उदाहरण (पारदर्शी मॉडरेशन डेमो)',
+        authorHi: 'समुदाय उदाहरण (पारदर्शी मॉडरेशन डेमो)',
+        roleHi: 'प्राथमिक शिक्षक • बिहार',
+        roleEn: 'Primary teacher • Bihar',
+        textEn: 'Illustrative demo: Reach on this post was temporarily limited because the same external promotional link was repeated 5 times.',
+        textHi: 'प्रायोगिक उदाहरण: एक ही बाहरी प्रचार लिंक को 5 बार दोहराने के कारण इस पोस्ट की पहुँच (Reach) अस्थायी रूप से सीमित की गई है।',
+        reactions: { learner: 2 },
+        comments: [],
+        reachLimited: true,
+        ruleHi: 'नियम 3.2: दोहराव वाली गैर-शैक्षणिक प्रचार सामग्री',
+        ruleEn: 'Rule 3.2: Repeated off-topic promotional link posting',
+        reasonHi: 'पिछले 24 घंटों में एक ही बाहरी लिंक 5 बार साझा किया गया। आपकी प्रोफ़ाइल पर कोई नकारात्मक लेबल नहीं लगाया गया है।',
+        reasonEn: 'The same external link was posted 5 times in 24 hours. No negative label has been placed on your profile.',
+        reviewRequested: false
+      }
+    ];
+
+    const FEEDBACK_DIMENSIONS = [
+      { id: 'clarity', hi: 'समझने में स्पष्ट (Clarity)', en: 'Clear & Understandable' },
+      { id: 'practical', hi: 'व्यावहारिक बनाम सैद्धांतिक', en: 'Classroom Practicality' },
+      { id: 'relevance', hi: 'सरकारी स्कूल संदर्भ में प्रासंगिक', en: 'Relevant to Govt-School Context' },
+      { id: 'concise', hi: 'संक्षिप्त बनाम विस्तृत', en: 'Concise vs Detailed' },
+      { id: 'enjoyable', hi: 'पढ़ने/करने में रुचिकर', en: 'Enjoyable to Complete' }
+    ];
+
+    const SEED_MATERIALS = [
+      {
+        id: 'm-1',
+        titleHi: 'कक्षा का प्रबंधन इस तरह करें... • 4 मिनट का पाठ',
+        titleEn: 'This is how to manage class... • 4 min guide',
+        summaryHi: 'बहु-स्तरीय प्राथमिक कक्षाओं में शांत संवाद, समूह कार्य और सहज ध्यान आकर्षण के 4 व्यावहारिक तरीके।',
+        summaryEn: 'Practical classroom management tips for teachers: calm attention cues, peer groups, and smooth transitions.',
+        author: 'Rekha Sharma',
+        duration: '4 min',
+        grade: 'primary',
+        views: 78,
+        completions: 49,
+        dimensions: ['clarity', 'practical', 'relevance'],
+        scores: { clarity: 4.8, practical: 4.9, relevance: 4.7 },
+        stepsHi: [
+          '1. ऊँची आवाज़ में शांत रहने को कहने के बजाय ताली की लय (Clap Pattern) या हाथ उठाने का शांत संकेत अपनाएं।',
+          '2. कक्षा को 4-4 बच्चों के छोटे सीखने वाले समूहों में बाँटें और हर सप्ताह समूह नेता बदलें।',
+          '3. एक गतिविधि से दूसरी गतिविधि में जाते समय 1 मिनट का संक्षिप्त गीत या पहेली रखें।'
+        ],
+        stepsEn: [
+          '1. Instead of raising your voice, use a gentle clap-echo rhythm or raised-hand visual cue to gather attention.',
+          '2. Organize students into peer groups of four and rotate the group facilitator role every week.',
+          '3. Bridge transitions between subjects with a 1-minute riddle or counting rhyme.'
+        ]
+      },
+      {
+        id: 'm-2',
+        titleHi: 'तिलियों और कंकड़ों से स्थानीय मान (Place Value) की समझ',
+        titleEn: 'Teaching Place Value with Local Twig Bundles & Pebbles',
+        summaryHi: 'कक्षा 2 और 3 के बच्चों को बिना रटाए इकाई-दहाई की अवधारणा समझाने की गतिविधि।',
+        summaryEn: 'A hands-on activity using bundles of 10 twigs and loose pebbles to build number sense.',
+        author: 'Manoj Kumar',
+        duration: '6 min',
+        grade: 'primary',
+        views: 64,
+        completions: 38,
+        dimensions: ['clarity', 'practical', 'enjoyable'],
+        scores: { clarity: 4.7, practical: 4.8, enjoyable: 4.6 },
+        stepsHi: [
+          'बच्चों को 10-10 तिलियों के बंडल बनाने दें और प्रत्येक बंडल को "एक दहाई" कहें।',
+          'अब 24 कंकड़ या तिलियाँ रखकर पूछें कि कितने 10 के बंडल बनेंगे और कितनी खुली तिलियाँ बचेंगी।'
+        ],
+        stepsEn: [
+          'Have students tie bundles of 10 twigs and name each bundle "one ten".',
+          'Place 24 twigs on the mat and ask how many bundles of 10 can be formed and how many remain loose.'
+        ]
+      }
+    ];
+
+    const SEED_NEWS = [
+      {
+        id: 'n-1',
+        state: 'All',
+        domain: 'primary',
+        titleHi: 'प्राथमिक स्कूलों के लिए नया डिजिटल पाठ्यक्रम ढांचा घोषित',
+        titleEn: 'New digital curriculum framework announced for primary schools',
+        source: 'MoE / NCERT',
+        date: '15 Dec 2026'
+      },
+      {
+        id: 'n-2',
+        state: 'All',
+        domain: 'primary',
+        titleHi: 'राष्ट्रीय शिक्षक पुरस्कार 2026 के लिए नामांकन शुरू',
+        titleEn: 'National Teacher Awards nominations open for 2026',
+        source: 'शिक्षा मंत्रालय',
+        date: '14 Dec 2026'
+      },
+      {
+        id: 'n-3',
+        state: 'Uttar Pradesh / उत्तर प्रदेश',
+        domain: 'primary',
+        titleHi: 'सरकारी स्कूलों में अनुभवजन्य शिक्षण दिशानिर्देश लागू',
+        titleEn: 'State introduces experiential learning guidelines in government schools',
+        source: 'बेसिक शिक्षा विभाग',
+        date: '13 Dec 2026'
+      },
+      {
+        id: 'n-4',
+        state: 'Bihar / बिहार',
+        domain: 'primary',
+        titleHi: 'बिहार के प्राथमिक विद्यालयों में बुनियादी साक्षरता कार्यशालाएं',
+        titleEn: 'Foundational literacy peer workshops launched across Bihar schools',
+        source: 'SCERT बिहार',
+        date: '12 Dec 2026'
+      }
+    ];
+
+    const SEED_SPARKS = [
+      {
+        id: 'sp-1',
+        titleHi: 'एक अच्छी प्रश्न-शैली सीखने का नया रास्ता खोल सकती है।',
+        titleEn: 'A good question can open a whole new way to learn.'
+      },
+      {
+        id: 'sp-2',
+        titleHi: 'प्रश्न पूछने के बाद 5 सेकंड का शांत इंतज़ार संकोची बच्चों की भागीदारी दोगुनी कर देता है।',
+        titleEn: 'Waiting 5 calm seconds after asking a question doubles participation from hesitant learners.'
+      }
+    ];
+
+    const SEED_PROMPTS = [
+      {
+        id: 'lp-1',
+        topicHi: 'समावेशी कक्षा और मातृभाषा',
+        topicEn: 'Inclusion & Home Language',
+        qHi: 'कक्षा में एक बच्चा घर की स्थानीय बोली में उत्तर देता है, जबकि किताब मानक हिन्दी में है। सबसे सहयोगी प्रतिक्रिया क्या होगी?',
+        qEn: 'A child answers in their home dialect while the textbook uses standard Hindi. What is the most supportive response?',
+        options: [
+          { id: 'a', hi: 'बच्चे के विचार को स्वीकार करें और धीरे-धीरे मानक हिन्दी के शब्दों से जोड़ें।', en: 'Validate the child’s idea first, then gently bridge their words to standard vocabulary.' },
+          { id: 'b', hi: 'उसे तुरंत टोकें और केवल किताब की भाषा बोलने को कहें।', en: 'Interrupt immediately and ask them to speak only textbook language.' }
+        ],
+        nudgeHi: 'हर उत्तर सीखने का अवसर है: बच्चे की घरेलू भाषा उसकी सोच की नींव है। इसे सम्मान देने से आत्मविश्वास बढ़ता है।',
+        nudgeEn: 'Every response invites learning: a child’s home language is the foundation of their thinking.',
+        lessons: {
+          '3': '3-मिनट झलक: कक्षा में "शब्द दीवार" बनाएं जहाँ स्थानीय शब्द और मानक शब्द साथ-साथ लिखे हों।',
+          '5': '5-मिनट अभ्यास: कहानी सुनाते समय संवाद स्थानीय बोली में रखें ताकि बच्चे बिना झिझक जुड़ सकें।',
+          '10': '10-मिनट मार्गदर्शिका: NEP 2020 के अनुसार प्राथमिक स्तर पर बहुभाषी संवाद के 3 व्यावहारिक चरण।'
+        }
+      }
+    ];
+
+    const PLATFORM_ASPECTS = [
+      { id: 'asp-01', hi: '1. साइन-इन, सहमति और ईमेल गोपनीयता नोट', en: '1. Sign-in, Consent & Email Privacy Note' },
+      { id: 'asp-02', hi: '2. हिन्दी / अंग्रेज़ी भाषा स्विच और पठनीयता', en: '2. Hindi / English Language Switch & Readability' },
+      { id: 'asp-03', hi: '3. शिक्षक और विद्यार्थी (सीखने वाले) की दोहरी भूमिका', en: '3. Teacher & Student (Learner) Dual Personas' },
+      { id: 'asp-04', hi: '4. प्रेरक व्यक्ति कार्ड और पसंदीदा शिक्षक/शिक्षार्थी जोड़ना', en: '4. Inspiration Cards & Custom Favorite Story' },
+      { id: 'asp-05', hi: '5. प्रोफ़ाइल परिचय और सार्वजनिक/निजी नियंत्रण', en: '5. Profile Intro & Public/Private Field Controls' },
+      { id: 'asp-06', hi: '6. होम फ़ीड, पोस्ट लेखन और अभिव्यक्ति भाव', en: '6. Home Feed, Post Composer & Expressive Reactions' },
+      { id: 'asp-07', hi: '7. शिक्षक स्थान: सामग्री साझा करना और फीडबैक आयाम', en: '7. Teacher Space: Material Upload & Feedback Dimensions' },
+      { id: 'asp-08', hi: '8. विद्यार्थी स्थान: सामग्री पढ़ना, बाद में जारी रखना और पूर्णता', en: '8. Learner Space: Reader, Resume & Completion State' },
+      { id: 'asp-09', hi: '9. शिक्षा समाचार, ज्ञान की झलक और 3/5/10-मिनट सीख', en: '9. Education News, Small Discovery & Micro-Lessons' },
+      { id: 'asp-10', hi: '10. शांत रंग-संयोजन, मोबाइल अनुभव और पारदर्शी मॉडरेशन', en: '10. Calm Design Palette, Mobile View & Transparent Moderation' }
+    ];
+
+    // =========================================================================
+    // 4. MAIN APPLICATION PROVIDER
+    // =========================================================================
+    const AppCtx = createContext(null);
+
+    function App() {
+      const [lang, setLang] = useState(() => lsGet('lang', 'hi'));
+      const t = COPY[lang];
+
+      const [stage, setStage] = useState(() => lsGet('stage', 'auth')); // 'auth' | 'confirm' | 'context' | 'persona' | 'insp' | 'profile_init' | 'home'
+      const [currentUser, setCurrentUser] = useState(() => lsGet('user', null));
+      const [activeNav, setActiveNav] = useState('feed'); // 'feed' | 'teacher' | 'learner' | 'prompts' | 'profile' | 'search' | 'admin'
+      const [searchQ, setSearchQ] = useState('');
+
+      // Shared Collections
+      const [testers, setTesters] = useState(() => lsGet('testers', []));
+      const [posts, setPosts] = useState(() => lsGet('posts', SEED_POSTS));
+      const [materials, setMaterials] = useState(() => lsGet('materials', SEED_MATERIALS));
+      const [news, setNews] = useState(() => lsGet('news', SEED_NEWS));
+      const [sparks, setSparks] = useState(() => lsGet('sparks', SEED_SPARKS));
+      const [aspectFeedbacks, setAspectFeedbacks] = useState(() => lsGet('aspectFeedbacks', []));
+      const [telemetry, setTelemetry] = useState(() => lsGet('telemetry', []));
+
+      // Cloud Sync Config (Firebase)
+      const [fbConfig, setFbConfig] = useState(() => lsGet('fbConfig', DEFAULT_FIREBASE_CONFIG));
+      const [cloudConnected, setCloudConnected] = useState(false);
+      const [dbInstance, setDbInstance] = useState(null);
+
+      // Modals
+      const [feedbackModalAspect, setFeedbackModalAspect] = useState(null);
+      const [readerMaterial, setReaderMaterial] = useState(null);
+      const [toast, setToast] = useState('');
+
+      const notify = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(''), 3400);
+      };
+
+      const toggleLang = () => {
+        const next = lang === 'hi' ? 'en' : 'hi';
+        setLang(next);
+        lsSet('lang', next);
+      };
+
+      useEffect(() => { lsSet('stage', stage); }, [stage]);
+      useEffect(() => { lsSet('user', currentUser); }, [currentUser]);
+
+      // Initialize Firebase Firestore if config is provided
+      useEffect(() => {
+        const timer = setTimeout(() => {
+          if (window.AnveshanFirebase && fbConfig && fbConfig.apiKey && fbConfig.projectId) {
+            try {
+              const fb = window.AnveshanFirebase;
+              const app = fb.getApps().length === 0 ? fb.initializeApp(fbConfig) : fb.getApps()[0];
+              const auth = fb.getAuth(app);
+              const db = fb.getFirestore(app);
+              fb.signInAnonymously(auth).catch(() => {});
+              setDbInstance(db);
+              setCloudConnected(true);
+
+              // Subscribe to shared collections across all 50+ testers
+              fb.onSnapshot(fb.collection(db, 'anveshan_testers'), (snap) => {
+                if (!snap.empty) {
+                  const arr = snap.docs.map((d) => d.data());
+                  setTesters(arr);
+                  lsSet('testers', arr);
+                }
+              });
+              fb.onSnapshot(fb.collection(db, 'anveshan_feedback'), (snap) => {
+                if (!snap.empty) {
+                  const arr = snap.docs.map((d) => d.data());
+                  setAspectFeedbacks(arr);
+                  lsSet('aspectFeedbacks', arr);
+                }
+              });
+              fb.onSnapshot(fb.collection(db, 'anveshan_posts'), (snap) => {
+                if (!snap.empty) {
+                  const arr = snap.docs.map((d) => d.data());
+                  setPosts(arr);
+                  lsSet('posts', arr);
+                }
+              });
+            } catch (err) {
+              console.warn('Cloud sync setup pending:', err);
+              setCloudConnected(false);
+            }
+          }
+        }, 500);
+        return () => clearTimeout(timer);
+      }, [fbConfig]);
+
+      const saveUserRecord = async (u) => {
+        setCurrentUser(u);
+        setTesters((prev) => {
+          const idx = prev.findIndex((x) => x.id === u.id);
+          const next = idx >= 0 ? prev.map((x, i) => (i === idx ? u : x)) : [...prev, u];
+          lsSet('testers', next);
+          return next;
+        });
+        if (cloudConnected && dbInstance && window.AnveshanFirebase) {
+          try {
+            const fb = window.AnveshanFirebase;
+            await fb.setDoc(fb.doc(dbInstance, 'anveshan_testers', u.id), u, { merge: true });
+          } catch {}
+        }
+      };
+
+      const recordEvent = async (event, meta = {}) => {
+        const item = {
+          id: 'ev-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          testerCode: currentUser?.testerCode || 'visitor',
+          event,
+          meta,
+          at: new Date().toISOString()
+        };
+        setTelemetry((prev) => {
+          const next = [item, ...prev].slice(0, 600);
+          lsSet('telemetry', next);
+          return next;
+        });
+        if (cloudConnected && dbInstance && window.AnveshanFirebase) {
+          try {
+            const fb = window.AnveshanFirebase;
+            await fb.setDoc(fb.doc(dbInstance, 'anveshan_telemetry', item.id), item);
+          } catch {}
+        }
+      };
+
+      const ctx = {
+        lang, toggleLang, t,
+        stage, setStage,
+        currentUser, saveUserRecord,
+        activeNav, setActiveNav,
+        searchQ, setSearchQ,
+        testers, setTesters,
+        posts, setPosts,
+        materials, setMaterials,
+        news, setNews,
+        sparks, setSparks,
+        aspectFeedbacks, setAspectFeedbacks,
+        telemetry, recordEvent,
+        fbConfig, setFbConfig, cloudConnected, dbInstance,
+        feedbackModalAspect, setFeedbackModalAspect,
+        readerMaterial, setReaderMaterial,
+        notify
+      };
+
+      return (
+        <AppCtx.Provider value={ctx}>
+          {toast && (
+            <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#2E3849] text-[#FAF9F2] px-5 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium border border-[#B6C8B0]">
+              ✓ {toast}
+            </div>
+          )}
+
+          {stage === 'auth' && <AuthScreen />}
+          {stage === 'confirm' && <EmailConfirmScreen />}
+          {stage === 'context' && <TeacherContextScreen />}
+          {stage === 'persona' && <PersonaScreen />}
+          {stage === 'insp' && <InspirationScreen />}
+          {stage === 'profile_init' && <ProfileSetupScreen />}
+          {stage === 'home' && <MainPortalShell />}
+
+          {feedbackModalAspect && (
+            <TesterFeedbackModal
+              initialAspect={feedbackModalAspect}
+              onClose={() => setFeedbackModalAspect(null)}
+            />
+          )}
+
+          {readerMaterial && (
+            <MaterialReaderModal
+              material={readerMaterial}
+              onClose={() => setReaderMaterial(null)}
+            />
+          )}
+        </AppCtx.Provider>
+      );
+    }
+
+    // =========================================================================
+    // 5. BRAND WORDMARK (MATCHING TERRACOTTA DOT + LOWERCASE 'anveshan')
+    // =========================================================================
+    function Wordmark({ size = 'md', subtitle = '' }) {
+      const { lang } = useContext(AppCtx);
+      const dotCls = size === 'lg' ? 'w-3.5 h-3.5' : 'w-2.5 h-2.5';
+      const txtCls = size === 'lg' ? 'text-3xl sm:text-4xl' : 'text-2xl';
+      return (
+        <div className="inline-flex flex-col select-none">
+          <div className="flex items-center gap-2">
+            <span className={`${dotCls} rounded-full bg-[#CB8A6F] inline-block shrink-0`} />
+            <span className={`font-latin font-bold tracking-tight text-[#2E3849] leading-none ${txtCls}`}>
+              anveshan
+            </span>
+          </div>
+          {subtitle ? (
+            <span className="text-[11px] text-[#4B5866] pl-4 mt-0.5">{subtitle}</span>
+          ) : lang === 'hi' ? (
+            <span className="text-sm font-semibold text-[#4B5866] pl-4 mt-0.5">अन्वेषण</span>
+          ) : null}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 6. SCREEN S01: WELCOME & SIGN-IN / SIGN-UP (FAITHFUL TO 1.PNG MOCKUP)
+    // =========================================================================
+    function AuthScreen() {
+      const {
+        lang, toggleLang, t, saveUserRecord, setStage, testers,
+        recordEvent, setFeedbackModalAspect, setActiveNav
+      } = useContext(AppCtx);
+
+      const [mode, setMode] = useState('login'); // 'login' | 'signup' | 'forgot'
+      const [name, setName] = useState('');
+      const [email, setEmail] = useState('');
+      const [pwd, setPwd] = useState('');
+      const [showPwd, setShowPwd] = useState(false);
+      const [consent, setConsent] = useState(true);
+      const [err, setErr] = useState('');
+      const [resetOk, setResetOk] = useState(false);
+
+      const startTesterSession = (userName, userEmail, skipOnboarding = false) => {
+        const existing = testers.find((u) => u.email?.toLowerCase() === userEmail.toLowerCase());
+        if (existing) {
+          saveUserRecord(existing);
+          recordEvent('tester_login');
+          setStage('home');
+          return;
+        }
+        const num = testers.length + 1;
+        const freshUser = {
+          id: 'u-' + Date.now(),
+          testerCode: `T-${String(num).padStart(3, '0')}`,
+          name: userName,
+          email: userEmail,
+          role: 'primary',
+          state: 'Uttar Pradesh / उत्तर प्रदेश',
+          district: '',
+          subjects: ['हिन्दी / भाषा', 'गणित'],
+          persona: 'both',
+          inspirations: ['ed-1', 'ed-2'],
+          customInspirations: [],
+          profileFields: {
+            joy: { val: '', pub: true },
+            curious: { val: '', pub: true },
+            langs: { val: 'हिन्दी, अंग्रेज़ी', pub: true }
+          },
+          shareTimePublic: false,
+          shareCompletePublic: false,
+          minutes: { teacher: 20, learner: 25 },
+          matStates: { 'm-2': 'in_progress' },
+          joinedAt: new Date().toISOString()
+        };
+        saveUserRecord(freshUser);
+        recordEvent('tester_registered');
+        setStage(skipOnboarding ? 'home' : 'confirm');
+      };
+
+      const onSubmit = (e) => {
+        e.preventDefault();
+        setErr('');
+        if (!email.trim() || !email.includes('@')) {
+          setErr(lang === 'hi' ? 'कृपया मान्य ईमेल पता दर्ज करें।' : 'Please enter a valid email address.');
+          return;
+        }
+        if (mode === 'forgot') {
+          setResetOk(true);
+          return;
+        }
+        if (!consent) {
+          setErr(lang === 'hi' ? 'कृपया परीक्षण सहमति बॉक्स चुनें।' : 'Please accept the prototype testing consent.');
+          return;
+        }
+        if (mode === 'signup' && !name.trim()) {
+          setErr(lang === 'hi' ? 'कृपया अपना नाम लिखें।' : 'Please enter your name.');
+          return;
+        }
+        const resolvedName = name.trim() || email.split('@')[0].replace(/[._]/g, ' ');
+        startTesterSession(resolvedName, email.trim(), mode === 'login');
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col lg:flex-row">
+          {/* Left Organic Tree, Teacher & Children Illustration (Matching 1.png) */}
+          <div className="lg:w-[54%] bg-gradient-to-b from-[#EAF0F2] via-[#EBF1EF] to-[#DCE6CE] p-6 sm:p-10 lg:p-14 flex flex-col justify-between relative overflow-hidden">
+            <div className="flex items-center justify-between z-10">
+              <Wordmark size="lg" />
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="lg:hidden px-3.5 py-1.5 rounded-full bg-[#FAF9F2] border border-[#D5D2C2] text-xs font-semibold text-[#2E3849]"
+              >
+                {t.langBtn}
+              </button>
+            </div>
+
+            <div className="my-6 lg:my-auto max-w-xl mx-auto text-center z-10">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#2E3849] devanagari-safe">
+                “{lang === 'hi' ? t.tagline : t.taglineSub}”
+              </h1>
+              <p className="text-base sm:text-lg text-[#4B5866] font-medium mt-1 mb-6">
+                “{lang === 'hi' ? t.taglineSub : t.tagline}”
+              </p>
+
+              {/* Bespoke SVG Illustration matching 1.png aesthetic */}
+              <svg viewBox="0 0 540 310" className="w-full max-w-lg mx-auto rounded-3xl shadow-xs bg-[#EDF3F4]">
+                {/* Soft Sage Hillside */}
+                <path d="M0 215 Q170 185 330 220 T540 205 L540 310 L0 310 Z" fill="#C9D8B8" />
+                <path d="M0 245 Q220 220 410 250 T540 238 L540 310 L0 310 Z" fill="#B8CCA4" />
+                {/* Sheltering Tree Canopy */}
+                <circle cx="95" cy="70" r="68" fill="#B7C9A6" opacity="0.85" />
+                <circle cx="165" cy="52" r="78" fill="#A2B892" opacity="0.85" />
+                <circle cx="240" cy="78" r="56" fill="#C3D3B3" opacity="0.85" />
+                {/* Tree Trunk & Branches */}
+                <path d="M88 228 Q98 150 85 75 L112 75 Q110 150 128 228 Z" fill="#8D6E63" />
+                <path d="M104 135 Q165 95 235 78" stroke="#8D6E63" strokeWidth="9" strokeLinecap="round" fill="none" />
+                <path d="M108 112 Q155 68 195 45" stroke="#8D6E63" strokeWidth="6" strokeLinecap="round" fill="none" />
+                {/* Teacher & Two Children Seated Observing a Sapling */}
+                <g transform="translate(155, 165)">
+                  {/* Teacher figure */}
+                  <circle cx="52" cy="36" r="16" fill="#F2C6A0" />
+                  <path d="M36 34 Q52 14 68 34 Q72 56 64 68 L40 68 Q32 56 36 34 Z" fill="#2E3849" />
+                  <path d="M28 66 Q52 54 76 66 L84 112 L20 112 Z" fill="#9BB398" />
+                  {/* Open Book */}
+                  <path d="M44 74 L74 66 L74 94 L44 102 Z" fill="#CB8A6F" />
+                  <path d="M74 66 L102 74 L102 102 L74 94 Z" fill="#FAF9F2" />
+                  {/* Thought Bubble with Sprout */}
+                  <circle cx="115" cy="24" r="22" fill="#FAF9F2" />
+                  <path d="M115 34 L115 16 M115 24 Q105 16 101 23 M115 20 Q125 12 129 19" stroke="#6C7D6B" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+                  {/* Growing Sapling */}
+                  <ellipse cx="132" cy="116" rx="22" ry="6" fill="#8D6E63" />
+                  <path d="M132 114 L132 84 M132 98 Q118 88 114 96 M132 92 Q146 82 150 90" stroke="#5E7B5B" strokeWidth="3" strokeLinecap="round" fill="none" />
+                  {/* Two Curious Children */}
+                  <circle cx="174" cy="58" r="13" fill="#E8B892" />
+                  <path d="M161 55 Q174 40 187 55 Z" fill="#2E3849" />
+                  <path d="M158 74 L190 74 L194 112 L154 112 Z" fill="#7C88A4" />
+                  <circle cx="222" cy="62" r="13" fill="#F2C6A0" />
+                  <path d="M209 59 Q222 44 235 59 Z" fill="#2E3849" />
+                  <path d="M206 78 L238 78 L242 114 L202 114 Z" fill="#CB8A6F" />
+                </g>
+              </svg>
+            </div>
+
+            <div className="z-10 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4B5866] pt-3 border-t border-[#B6C8B0]/60">
+              <span>
+                {lang === 'hi'
+                  ? `पंजीकृत परीक्षक: ${testers.length} / 50+ क्षमता सक्रिय`
+                  : `Registered Testers: ${testers.length} / 50+ capacity active`}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  startTesterSession('Ravi Kumar (Admin)', 'admin@anveshan.org', true);
+                  setActiveNav('admin');
+                }}
+                className="font-semibold underline text-[#2E3849]"
+              >
+                {lang === 'hi' ? 'एडमिन और डेटा कंसोल' : 'Admin & Data Console'}
+              </button>
+            </div>
+          </div>
+
+          {/* Right Sign-In / Sign-Up Form (Matching 1.png Right Panel) */}
+          <div className="lg:w-[46%] bg-[#F4F6F6] p-6 sm:p-10 lg:p-14 flex flex-col justify-center">
+            <div className="max-w-md w-full mx-auto">
+              <div className="hidden lg:flex justify-between items-center mb-6">
+                <Wordmark size="lg" />
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  className="px-4 py-1.5 rounded-full bg-[#FAF9F2] border border-[#D4D0BE] text-xs font-semibold text-[#2E3849] hover:bg-[#E5EDE2]"
+                >
+                  {t.langBtn}
+                </button>
+              </div>
+
+              <div className="h-px bg-[#CB8A6F]/40 mb-6" />
+
+              {/* Login / Signup Switcher */}
+              <div className="flex gap-2 p-1 rounded-2xl bg-[#E8ECEB] mb-5">
+                <button
+                  type="button"
+                  onClick={() => { setMode('login'); setErr(''); setResetOk(false); }}
+                  className={`flex-1 py-2 rounded-xl text-sm font-semibold transition ${
+                    mode === 'login' ? 'bg-white text-[#2E3849] shadow-2xs' : 'text-[#4B5866]'
+                  }`}
+                >
+                  {t.tabLogin}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMode('signup'); setErr(''); setResetOk(false); }}
+                  className={`flex-1 py-2 rounded-xl text-sm font-semibold transition ${
+                    mode === 'signup' ? 'bg-white text-[#2E3849] shadow-2xs' : 'text-[#4B5866]'
+                  }`}
+                >
+                  {t.tabSignup}
+                </button>
+              </div>
+
+              <h2 className="text-2xl font-bold text-[#2E3849] mb-1">
+                {mode === 'login' ? t.loginTitle : mode === 'signup' ? t.signupTitle : t.forgotTitle}
+              </h2>
+              <p className="text-xs text-[#4B5866] mb-5">{t.noPhoneHint}</p>
+
+              {err && (
+                <div className="mb-4 p-3 rounded-xl bg-[#CB8A6F]/15 border border-[#A6715C] text-xs text-[#2E3849]">
+                  {err}
+                </div>
+              )}
+              {resetOk && (
+                <div className="mb-4 p-3 rounded-xl bg-[#E5EDE2] border border-[#6C7D6B] text-xs text-[#2E3849]">
+                  {t.resetSent}
+                </div>
+              )}
+
+              <form onSubmit={onSubmit} className="space-y-4">
+                {mode === 'signup' && (
+                  <div>
+                    <label className="block text-sm font-semibold text-[#2E3849] mb-1">{t.nameLabel}</label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder={t.namePh}
+                      className="w-full px-4 py-3 rounded-xl bg-white border border-[#C6CECC] text-sm focus:outline-none focus:border-[#6C7D6B]"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-sm font-semibold text-[#2E3849] mb-1">{t.emailLabel}</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t.emailPh}
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#C6CECC] text-sm focus:outline-none focus:border-[#6C7D6B]"
+                  />
+                </div>
+
+                {mode !== 'forgot' && (
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-sm font-semibold text-[#2E3849]">{t.pwdLabel}</label>
+                      <button
+                        type="button"
+                        onClick={() => setMode('forgot')}
+                        className="text-xs text-[#4B5866] hover:text-[#A6715C] underline"
+                      >
+                        {t.forgotLink}
+                      </button>
+                    </div>
+                    <div className="relative">
+                      <input
+                        type={showPwd ? 'text' : 'password'}
+                        value={pwd}
+                        onChange={(e) => setPwd(e.target.value)}
+                        placeholder={t.pwdPh}
+                        className="w-full px-4 py-3 rounded-xl bg-white border border-[#C6CECC] text-sm pr-11 focus:outline-none focus:border-[#6C7D6B]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPwd(!showPwd)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#4B5866]"
+                      >
+                        {showPwd ? '🙈' : '👁️'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {mode !== 'forgot' && (
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F2] border border-[#DFC69F] space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#A6715C]">
+                      {t.consentHeading}
+                    </div>
+                    <p className="text-xs text-[#4B5866] leading-relaxed">{t.consentDesc}</p>
+                    <label className="flex items-start gap-2 pt-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                        className="mt-0.5 accent-[#6C7D6B]"
+                      />
+                      <span className="text-xs font-semibold text-[#2E3849]">{t.consentCheck}</span>
+                    </label>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full py-3.5 px-5 rounded-xl bg-[#6C7D6B] hover:bg-[#5B6B5A] text-white font-semibold text-sm transition shadow-xs"
+                >
+                  {mode === 'login' ? t.btnLogin : mode === 'signup' ? t.btnSignup : t.btnReset}
+                </button>
+              </form>
+
+              <p className="mt-4 text-xs text-center text-[#4B5866] leading-relaxed">
+                ({t.privacyNote})
+              </p>
+
+              <div className="mt-4 text-center">
+                <button
+                  type="button"
+                  onClick={() => setFeedbackModalAspect('asp-01')}
+                  className="text-xs text-[#A6715C] underline font-semibold"
+                >
+                  {t.feedbackBtn}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 7. ONBOARDING SCREENS S02–S06 (EMAIL CONFIRM, CONTEXT, PERSONA, INSPIRATION, PROFILE)
+    // =========================================================================
+    function EmailConfirmScreen() {
+      const { currentUser, setStage, t, lang, toggleLang } = useContext(AppCtx);
+      const [expired, setExpired] = useState(false);
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-6">
+          <div className="max-w-lg w-full bg-[#FAF9F2] rounded-3xl p-8 border border-[#E2DFCE] text-center space-y-4 shadow-xs">
+            <div className="flex justify-between items-center">
+              <Wordmark />
+              <button type="button" onClick={toggleLang} className="px-3 py-1 rounded-full bg-[#F3F0DE] text-xs font-semibold">
+                {t.langBtn}
+              </button>
+            </div>
+            <div className="w-14 h-14 rounded-2xl bg-[#E5EDE2] text-[#6C7D6B] text-2xl flex items-center justify-center mx-auto">
+              ✉️
+            </div>
+            <h2 className="text-2xl font-bold text-[#2E3849]">{t.confirmHeading}</h2>
+            <p className="text-sm font-semibold text-[#A6715C]">{currentUser?.email}</p>
+            <p className="text-sm text-[#4B5866] leading-relaxed">{t.confirmBody}</p>
+            {expired && (
+              <div className="p-3 rounded-xl bg-[#CB8A6F]/15 border border-[#A6715C] text-xs text-[#2E3849]">
+                {t.expiredMsg}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setStage('context')}
+              className="w-full py-3.5 rounded-xl bg-[#6C7D6B] text-white font-semibold text-sm"
+            >
+              {t.btnConfirmDone}
+            </button>
+            <div className="flex justify-center gap-4 text-xs text-[#4B5866]">
+              <button type="button" onClick={() => setExpired(false)} className="underline">{t.btnResend}</button>
+              <button type="button" onClick={() => setExpired(!expired)} className="underline">{t.btnExpiredToggle}</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function TeacherContextScreen() {
+      const { currentUser, saveUserRecord, setStage, t, lang, toggleLang } = useContext(AppCtx);
+      const [role, setRole] = useState(currentUser?.role || 'primary');
+      const [stateVal, setStateVal] = useState(currentUser?.state || STATES_LIST[0]);
+      const [district, setDistrict] = useState(currentUser?.district || '');
+
+      const handleNext = () => {
+        saveUserRecord({ ...currentUser, role, state: stateVal, district });
+        setStage('persona');
+      };
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4 sm:p-8">
+          <div className="max-w-xl w-full bg-[#FAF9F2] rounded-3xl p-6 sm:p-9 border border-[#E2DFCE] space-y-5">
+            <div className="flex justify-between items-center">
+              <Wordmark />
+              <button type="button" onClick={toggleLang} className="px-3 py-1 rounded-full bg-[#F3F0DE] text-xs font-semibold">
+                {t.langBtn}
+              </button>
+            </div>
+            <h2 className="text-2xl font-bold text-[#2E3849]">{t.ctxHeading}</h2>
+            <p className="text-xs sm:text-sm text-[#4B5866] leading-relaxed">{t.ctxSub}</p>
+
+            <div>
+              <label className="block text-xs font-bold mb-2">{t.roleLabel}</label>
+              <div className="grid sm:grid-cols-3 gap-2">
+                {Object.entries(t.roles).map(([k, label]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setRole(k)}
+                    className={`p-3 rounded-xl border text-left text-xs font-semibold ${
+                      role === k ? 'bg-[#E5EDE2] border-[#6C7D6B]' : 'bg-white border-[#D4D0BE]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">{t.stateLabel}</label>
+                <select
+                  value={stateVal}
+                  onChange={(e) => setStateVal(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#D4D0BE] text-xs"
+                >
+                  {STATES_LIST.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold mb-1">{t.districtLabel}</label>
+                <input
+                  type="text"
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  placeholder={t.districtPh}
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#D4D0BE] text-xs"
+                />
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNext}
+              className="w-full py-3.5 rounded-xl bg-[#6C7D6B] text-white font-semibold text-sm"
+            >
+              {t.ctxSaveBtn}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function PersonaScreen() {
+      const { currentUser, saveUserRecord, setStage, t, lang, toggleLang } = useContext(AppCtx);
+      const [persona, setPersona] = useState(currentUser?.persona || 'both');
+
+      const items = [
+        { id: 'teacher', title: t.pTeacher, desc: t.pTeacherDesc, icon: '📘' },
+        { id: 'learner', title: t.pLearner, desc: t.pLearnerDesc, icon: '🌱' },
+        { id: 'both', title: t.pBoth, desc: t.pBothDesc, icon: '✨' }
+      ];
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4 sm:p-8">
+          <div className="max-w-xl w-full bg-[#FAF9F2] rounded-3xl p-6 sm:p-9 border border-[#E2DFCE] space-y-5">
+            <div className="flex justify-between items-center">
+              <Wordmark />
+              <button type="button" onClick={toggleLang} className="px-3 py-1 rounded-full bg-[#F3F0DE] text-xs font-semibold">
+                {t.langBtn}
+              </button>
+            </div>
+            <h2 className="text-2xl font-bold text-[#2E3849]">{t.personaPrompt}</h2>
+            <p className="text-xs sm:text-sm text-[#4B5866]">{t.personaSub}</p>
+
+            <div className="space-y-3">
+              {items.map((it) => (
+                <button
+                  key={it.id}
+                  type="button"
+                  onClick={() => setPersona(it.id)}
+                  className={`w-full p-4 rounded-2xl border-2 text-left flex items-start gap-3.5 transition ${
+                    persona === it.id ? 'bg-[#E5EDE2] border-[#6C7D6B]' : 'bg-white border-[#E2DFCE]'
+                  }`}
+                >
+                  <span className="text-2xl">{it.icon}</span>
+                  <div>
+                    <div className="font-bold text-base text-[#2E3849]">{it.title}</div>
+                    <p className="text-xs text-[#4B5866] mt-0.5 leading-relaxed">{it.desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                saveUserRecord({ ...currentUser, persona });
+                setStage('insp');
+              }}
+              className="w-full py-3.5 rounded-xl bg-[#6C7D6B] text-white font-semibold text-sm"
+            >
+              {lang === 'hi' ? 'आगे बढ़ें' : 'Continue'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function InspirationScreen() {
+      const { currentUser, saveUserRecord, setStage, t, lang, toggleLang, notify } = useContext(AppCtx);
+      const [sel, setSel] = useState(currentUser?.inspirations || ['ed-1']);
+      const [customs, setCustoms] = useState(currentUser?.customInspirations || []);
+      const [bioPerson, setBioPerson] = useState(null);
+      const [customModalType, setCustomModalType] = useState(null);
+      const [cContext, setCContext] = useState('');
+      const [cQualities, setCQualities] = useState('');
+      const [cMethods, setCMethods] = useState('');
+
+      const toggleId = (id) => {
+        setSel((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+      };
+
+      const saveCustom = (e) => {
+        e.preventDefault();
+        if (!cContext.trim() && !cQualities.trim()) return;
+        setCustoms((prev) => [
+          ...prev,
+          { id: 'c-' + Date.now(), type: customModalType, context: cContext, qualities: cQualities, methods: cMethods }
+        ]);
+        setCContext(''); setCQualities(''); setCMethods('');
+        setCustomModalType(null);
+        notify(lang === 'hi' ? 'आपकी निजी प्रेरणा सहेज ली गई।' : 'Private inspiration saved.');
+      };
+
+      const renderSection = (list, type) => (
+        <div className="space-y-2.5">
+          <h3 className="text-sm font-bold text-[#2E3849]">
+            {type === 'teacher' ? t.educatorsList : t.learnersList}
+          </h3>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {list.map((p) => {
+              const active = sel.includes(p.id);
+              return (
+                <div
+                  key={p.id}
+                  onClick={() => toggleId(p.id)}
+                  className={`p-3.5 rounded-2xl border-2 cursor-pointer flex items-center gap-3 relative ${
+                    active ? 'bg-[#E5EDE2] border-[#6C7D6B]' : 'bg-white border-[#E2DFCE]'
+                  }`}
+                >
+                  <div
+                    className="w-11 h-11 rounded-2xl text-white font-bold flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: p.bg }}
+                  >
+                    {p.initials}
+                  </div>
+                  <div className="pr-7">
+                    <div className="font-bold text-xs sm:text-sm text-[#2E3849]">
+                      {lang === 'hi' ? p.nameHi : p.nameEn}
+                    </div>
+                    <div className="text-[11px] text-[#4B5866]">
+                      {lang === 'hi' ? p.roleHi : p.roleEn}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); setBioPerson(p); }}
+                    className="absolute top-3 right-3 w-6 h-6 rounded-full bg-[#F3F0DE] text-xs font-bold flex items-center justify-center"
+                    title="View 4-5 line profile"
+                  >
+                    i
+                  </button>
+                </div>
+              );
+            })}
+
+            {/* Final Card: Add my own favorite teacher / learner */}
+            <button
+              type="button"
+              onClick={() => setCustomModalType(type)}
+              className="p-3.5 rounded-2xl border-2 border-dashed border-[#A6715C] bg-[#FAF9F2] hover:bg-[#F3EAD6] text-left flex items-center gap-3"
+            >
+              <span className="w-11 h-11 rounded-2xl bg-[#A6715C]/15 text-[#A6715C] font-bold text-xl flex items-center justify-center shrink-0">
+                +
+              </span>
+              <div>
+                <div className="font-bold text-xs text-[#A6715C]">
+                  {type === 'teacher' ? t.addFavTeacher : t.addFavLearner}
+                </div>
+                <div className="text-[10px] text-[#4B5866]">
+                  {lang === 'hi' ? 'डिफ़ॉल्ट रूप से निजी' : 'Private by default'}
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+      );
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4 sm:p-8">
+          <div className="max-w-3xl w-full bg-[#FAF9F2] rounded-3xl p-6 sm:p-9 border border-[#E2DFCE] space-y-5">
+            <div className="flex justify-between items-center">
+              <Wordmark />
+              <button type="button" onClick={toggleLang} className="px-3 py-1 rounded-full bg-[#F3F0DE] text-xs font-semibold">
+                {t.langBtn}
+              </button>
+            </div>
+
+            <h2 className="text-2xl font-bold text-[#2E3849]">{t.inspHeading}</h2>
+            <p className="text-xs text-[#4B5866] bg-[#F3F0DE] p-3.5 rounded-2xl leading-relaxed">
+              {t.inspNote}
+            </p>
+
+            {(currentUser?.persona === 'teacher' || currentUser?.persona === 'both') &&
+              renderSection(INSPIRATION_DATA.educators, 'teacher')}
+            {(currentUser?.persona === 'learner' || currentUser?.persona === 'both') &&
+              renderSection(INSPIRATION_DATA.learners, 'learner')}
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-[#E2DFCE]">
+              <button
+                type="button"
+                onClick={() => setStage('profile_init')}
+                className="px-4 py-2.5 rounded-xl border border-[#D4D0BE] text-xs font-semibold text-[#4B5866]"
+              >
+                {lang === 'hi' ? 'अभी छोड़ें' : 'Skip'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  saveUserRecord({ ...currentUser, inspirations: sel, customInspirations: customs });
+                  setStage('profile_init');
+                }}
+                className="px-6 py-2.5 rounded-xl bg-[#6C7D6B] text-white text-xs font-semibold"
+              >
+                {lang === 'hi' ? 'सहेजें और आगे बढ़ें' : 'Save & continue'}
+              </button>
+            </div>
+          </div>
+
+          {bioPerson && (
+            <div className="fixed inset-0 bg-[#2E3849]/40 z-50 flex items-center justify-center p-4">
+              <div className="bg-[#FAF9F2] rounded-3xl max-w-md w-full p-6 border border-[#E2DFCE] space-y-3">
+                <div className="flex justify-between items-center">
+                  <h4 className="font-bold text-lg">{lang === 'hi' ? bioPerson.nameHi : bioPerson.nameEn}</h4>
+                  <button type="button" onClick={() => setBioPerson(null)} className="text-sm font-bold">✕</button>
+                </div>
+                <p className="text-xs text-[#4B5866]">{lang === 'hi' ? bioPerson.roleHi : bioPerson.roleEn}</p>
+                <p className="text-sm bg-[#F3F0DE] p-4 rounded-2xl leading-relaxed devanagari-safe">
+                  {lang === 'hi' ? bioPerson.bioHi : bioPerson.bioEn}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {customModalType && (
+            <div className="fixed inset-0 bg-[#2E3849]/40 z-50 flex items-center justify-center p-4">
+              <div className="bg-[#FAF9F2] rounded-3xl max-w-md w-full p-6 border border-[#E2DFCE] space-y-3">
+                <div className="flex justify-between items-center">
+                  <h4 className="font-bold text-base">
+                    {customModalType === 'teacher' ? t.addFavTeacher : t.addFavLearner}
+                  </h4>
+                  <button type="button" onClick={() => setCustomModalType(null)}>✕</button>
+                </div>
+                <div className="p-3 rounded-xl bg-[#CB8A6F]/15 border border-[#A6715C] text-xs">
+                  {t.childWarn}
+                </div>
+                <form onSubmit={saveCustom} className="space-y-3 text-xs">
+                  <div>
+                    <label className="block font-bold mb-1">
+                      {lang === 'hi' ? 'व्यापक स्थान या संदर्भ (कब और कैसे मिले)' : 'When, how, and broad context'}
+                    </label>
+                    <input
+                      type="text"
+                      value={cContext}
+                      onChange={(e) => setCContext(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#D4D0BE]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">
+                      {lang === 'hi' ? 'प्रेरक गुण' : 'Admired personal qualities'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={cQualities}
+                      onChange={(e) => setCQualities(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-white border border-[#D4D0BE]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold mb-1">
+                      {lang === 'hi' ? 'सिखाने या सीखने के तरीके' : 'Teaching or learning methods'}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={cMethods}
+                      onChange={(e) => setCMethods(e.target.value)}
+                      className="w-full p-2.5 rounded-xl bg-white border border-[#D4D0BE]"
+                    />
+                  </div>
+                  <button type="submit" className="w-full py-2.5 rounded-xl bg-[#A6715C] text-white font-semibold">
+                    {lang === 'hi' ? 'निजी रूप से सहेजें' : 'Save privately'}
+                  </button>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function ProfileSetupScreen() {
+      const { currentUser, saveUserRecord, setStage, t, lang, toggleLang } = useContext(AppCtx);
+      const [fields, setFields] = useState(
+        currentUser?.profileFields || {
+          joy: { val: '', pub: true },
+          curious: { val: '', pub: true },
+          langs: { val: 'हिन्दी, अंग्रेज़ी', pub: true }
+        }
+      );
+
+      const items = [
+        { key: 'joy', qHi: 'कक्षा में आपको सबसे ज़्यादा खुशी कब मिलती है?', qEn: 'What brings you the most joy in your classroom?' },
+        { key: 'curious', qHi: 'इस वर्ष आप शिक्षण के किस पहलू को और गहराई से जानना चाहते हैं?', qEn: 'What aspect of teaching are you curious to explore this year?' },
+        { key: 'langs', qHi: 'आप किन भाषाओं में पढ़ाते हैं?', qEn: 'Which languages do you teach in?' }
+      ];
+
+      return (
+        <div className="min-h-screen flex items-center justify-center p-4 sm:p-8">
+          <div className="max-w-2xl w-full bg-[#FAF9F2] rounded-3xl p-6 sm:p-9 border border-[#E2DFCE] space-y-5">
+            <div className="flex justify-between items-center">
+              <Wordmark />
+              <button type="button" onClick={toggleLang} className="px-3 py-1 rounded-full bg-[#F3F0DE] text-xs font-semibold">
+                {t.langBtn}
+              </button>
+            </div>
+            <h2 className="text-2xl font-bold text-[#2E3849] devanagari-safe">{t.profileIntro}</h2>
+            <p className="text-xs sm:text-sm text-[#4B5866]">{t.profileIntroSub}</p>
+
+            <div className="space-y-3.5">
+              {items.map((it) => {
+                const f = fields[it.key] || { val: '', pub: true };
+                return (
+                  <div key={it.key} className="p-4 rounded-2xl bg-white border border-[#E2DFCE]">
+                    <div className="flex justify-between items-center gap-2 mb-2">
+                      <label className="text-xs sm:text-sm font-bold text-[#2E3849]">
+                        {lang === 'hi' ? it.qHi : it.qEn}
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFields((prev) => ({
+                            ...prev,
+                            [it.key]: { ...f, pub: !f.pub }
+                          }))
+                        }
+                        className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                          f.pub ? 'bg-[#E5EDE2] text-[#2E3849]' : 'bg-[#F3EAD6] text-[#A6715C]'
+                        }`}
+                      >
+                        {f.pub ? `🔓 ${t.pubBadge}` : `🔒 ${t.privBadge}`}
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={f.val}
+                      onChange={(e) =>
+                        setFields((prev) => ({
+                          ...prev,
+                          [it.key]: { ...f, val: e.target.value }
+                        }))
+                      }
+                      className="w-full px-3.5 py-2 rounded-xl bg-[#FAF9F2] border border-[#D4D0BE] text-sm"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                saveUserRecord({ ...currentUser, profileFields: fields });
+                setStage('home');
+              }}
+              className="w-full py-3.5 rounded-xl bg-[#6C7D6B] text-white font-semibold text-sm"
+            >
+              {lang === 'hi' ? 'अन्वेषण पोर्टल खोलें' : 'Enter Anveshan Portal'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 8. SIGNED-IN PORTAL SHELL (FAITHFUL TO 2.PNG LAYOUT & PRD v3.0)
+    // =========================================================================
+    function MainPortalShell() {
+      const {
+        t, lang, toggleLang, currentUser, activeNav, setActiveNav,
+        searchQ, setSearchQ, setFeedbackModalAspect, aspectFeedbacks
+      } = useContext(AppCtx);
+
+      const reviewedCount = useMemo(
+        () => aspectFeedbacks.filter((f) => f.testerCode === currentUser?.testerCode).length,
+        [aspectFeedbacks, currentUser]
+      );
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Top Header (~72px) + Soft Sand Accent Strip (Matches 2.png top bar) */}
+          <header className="sticky top-0 z-30 bg-[#FAF9F2]/95 backdrop-blur-xs border-b-4 border-[#DFC69F]/60">
+            <div className="max-w-[1360px] mx-auto px-4 lg:px-8 h-[72px] flex items-center justify-between gap-3">
+              {/* Left: Brand Wordmark + Tagline */}
+              <div className="flex items-center gap-4 lg:gap-6 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setActiveNav('feed')}
+                  className="text-left shrink-0"
+                >
+                  <Wordmark subtitle={lang === 'hi' ? 'सिखाने की शुरुआत सीखने से होती है' : 'Teaching is about learning first'} />
+                </button>
+
+                {/* Center-Left Rounded Search Pill */}
+                <div className="relative flex-1 max-w-md">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#95A1A3] text-sm">🔍</span>
+                  <input
+                    type="text"
+                    value={searchQ}
+                    onChange={(e) => {
+                      setSearchQ(e.target.value);
+                      if (e.target.value.trim()) setActiveNav('search');
+                    }}
+                    placeholder={t.searchPh}
+                    className="w-full pl-9 pr-4 py-2 rounded-full bg-white border border-[#D8D5C5] text-xs sm:text-sm text-[#2E3849] placeholder:text-[#95A1A3] focus:outline-none focus:border-[#6C7D6B]"
+                  />
+                </div>
+              </div>
+
+              {/* Right Controls: Aspect Feedback, Language Switch, Admin, Profile Avatar */}
+              <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setFeedbackModalAspect('asp-06')}
+                  className="px-3 sm:px-3.5 py-1.5 rounded-full bg-[#A6715C] hover:bg-[#915F4B] text-white text-xs font-semibold flex items-center gap-1.5 shadow-2xs"
+                >
+                  <span>💬</span>
+                  <span className="hidden sm:inline">{t.feedbackBtn}</span>
+                  <span className="bg-white/20 px-1.5 py-0.5 rounded-full text-[10px]">
+                    {reviewedCount}/10
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  className="px-3 py-1.5 rounded-full bg-[#F3F0DE] hover:bg-[#E5EDE2] border border-[#D4D0BE] text-xs font-semibold text-[#2E3849]"
+                >
+                  {t.langBtn}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveNav(activeNav === 'admin' ? 'feed' : 'admin')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${
+                    activeNav === 'admin'
+                      ? 'bg-[#2E3849] text-white border-[#2E3849]'
+                      : 'bg-[#FAF9F2] text-[#2E3849] border-[#D4D0BE]'
+                  }`}
+                >
+                  Admin
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveNav('profile')}
+                  className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-[#E5EDE2] hover:bg-[#B6C8B0]/50"
+                >
+                  <div className="w-8 h-8 rounded-full bg-[#A6715C] text-white font-bold text-xs flex items-center justify-center">
+                    {currentUser?.name?.[0]?.toUpperCase() || 'अ'}
+                  </div>
+                  <span className="hidden md:inline text-xs font-semibold text-[#2E3849]">
+                    {t.myProfile}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          {/* Mobile Persona Bar */}
+          <div className="lg:hidden bg-[#FAF9F2] border-b border-[#E2DFCE] px-4 py-2 flex gap-2 overflow-x-auto">
+            {[
+              { id: 'feed', label: lang === 'hi' ? 'होम फ़ीड' : 'Home' },
+              { id: 'teacher', label: t.spaceTeacher },
+              { id: 'learner', label: t.spaceStudent },
+              { id: 'prompts', label: lang === 'hi' ? 'शिक्षण प्रश्न' : 'Prompts' },
+              { id: 'profile', label: t.myProfile }
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveNav(tab.id)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 ${
+                  activeNav === tab.id ? 'bg-[#6C7D6B] text-white' : 'bg-[#F3F0DE] text-[#2E3849]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Main 3-Column Body (Matches 2.png proportions) */}
+          <div className="max-w-[1360px] w-full mx-auto px-4 lg:px-8 py-6 flex-1">
+            {activeNav === 'admin' ? (
+              <AdminDashboard />
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* LEFT RAIL (~220px -> 3 cols): YOUR SPACES + A learning community */}
+                <aside className="hidden lg:block lg:col-span-3 space-y-5 sticky top-[96px]">
+                  <div className="bg-[#FAF9F2] rounded-3xl p-4 border border-[#E2DFCE] shadow-2xs space-y-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#4B5866] px-2">
+                      {t.yourSpaces}
+                    </div>
+
+                    {/* Teacher Space Button */}
+                    <button
+                      type="button"
+                      onClick={() => setActiveNav('teacher')}
+                      className={`w-full p-3.5 rounded-2xl text-left flex items-center gap-3 transition ${
+                        activeNav === 'teacher'
+                          ? 'bg-[#B6C8B0]/65 border border-[#6C7D6B]'
+                          : 'bg-[#E5EDE2] hover:bg-[#B6C8B0]/45'
+                      }`}
+                    >
+                      <span className="w-9 h-9 rounded-xl bg-[#6C7D6B] text-white flex items-center justify-center text-base shrink-0">
+                        🗂️
+                      </span>
+                      <div>
+                        <div className="font-bold text-sm text-[#2E3849]">{t.spaceTeacher}</div>
+                        <div className="text-[11px] text-[#4B5866]">
+                          {lang === 'hi' ? 'शिक्षक • योगदान करें' : 'Teacher • Contribute'}
+                        </div>
+                      </div>
+                    </button>
+
+                    {/* Student (Learner) Space Button */}
+                    <button
+                      type="button"
+                      onClick={() => setActiveNav('learner')}
+                      className={`w-full p-3.5 rounded-2xl text-left flex items-center gap-3 transition ${
+                        activeNav === 'learner'
+                          ? 'bg-[#DFC69F]/70 border border-[#A6715C]'
+                          : 'bg-[#F3EAD6] hover:bg-[#DFC69F]/50'
+                      }`}
+                    >
+                      <span className="w-9 h-9 rounded-xl bg-[#8D7B68] text-white flex items-center justify-center text-base shrink-0">
+                        📖
+                      </span>
+                      <div>
+                        <div className="font-bold text-sm text-[#2E3849]">{t.spaceStudent}</div>
+                        <div className="text-[11px] text-[#4B5866]">
+                          {lang === 'hi' ? 'विद्यार्थी • सीखें' : 'Learner • Study'}
+                        </div>
+                      </div>
+                    </button>
+
+                    <div className="pt-2 border-t border-[#E2DFCE] space-y-1 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => setActiveNav('feed')}
+                        className={`w-full px-3 py-2 rounded-xl text-left font-semibold ${
+                          activeNav === 'feed' ? 'bg-[#F3F0DE] text-[#2E3849]' : 'text-[#4B5866]'
+                        }`}
+                      >
+                        🏡 {lang === 'hi' ? 'समुदाय फ़ीड' : 'Community Feed'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setActiveNav('prompts')}
+                        className={`w-full px-3 py-2 rounded-xl text-left font-semibold ${
+                          activeNav === 'prompts' ? 'bg-[#F3F0DE] text-[#2E3849]' : 'text-[#4B5866]'
+                        }`}
+                      >
+                        ✨ {lang === 'hi' ? 'शिक्षण प्रश्न (3–10 मिनट)' : 'Learning Prompts (3–10m)'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* "A learning community" Card (Matches 2.png bottom-left) */}
+                  <div className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE]">
+                    <h4 className="font-bold text-sm text-[#6C7D6B] mb-1.5">{t.learningCommTitle}</h4>
+                    <p className="text-xs text-[#4B5866] leading-relaxed mb-3">{t.learningCommBody}</p>
+                    <div className="text-xs font-semibold text-[#6C7D6B]">{t.learningCommTags}</div>
+                  </div>
+                </aside>
+
+                {/* CENTER COLUMN (~650px -> 6 cols) */}
+                <main className="lg:col-span-6 space-y-5">
+                  {activeNav === 'feed' && <FeedView />}
+                  {activeNav === 'teacher' && <TeacherSpaceView />}
+                  {activeNav === 'learner' && <LearnerSpaceView />}
+                  {activeNav === 'prompts' && <LearningPromptsView />}
+                  {activeNav === 'profile' && <ProfileView />}
+                  {activeNav === 'search' && <SearchView />}
+                </main>
+
+                {/* RIGHT RAIL (~320px -> 3 cols): Education news & For you / A small discovery */}
+                <aside className="lg:col-span-3 space-y-5">
+                  <RightUpdatesRail />
+                </aside>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 9. CENTER FEED VIEW (MATCHING 2.PNG COMPOSER, NUDGE BANNER & POSTS)
+    // =========================================================================
+    function FeedView() {
+      const {
+        t, lang, currentUser, posts, setPosts, setActiveNav,
+        recordEvent, notify, cloudConnected, dbInstance
+      } = useContext(AppCtx);
+
+      const [text, setText] = useState('');
+      const [rxPicked, setRxPicked] = useState(null);
+      const [showRx, setShowRx] = useState(false);
+      const [commentsMap, setCommentsMap] = useState({});
+      const [appealPost, setAppealPost] = useState(null);
+      const [appealText, setAppealText] = useState('');
+
+      const publishPost = async (e) => {
+        e.preventDefault();
+        if (!text.trim()) return;
+        const item = {
+          id: 'p-' + Date.now(),
+          author: currentUser?.name || 'Teacher',
+          authorHi: currentUser?.name || 'शिक्षक',
+          roleHi: `${t.roles[currentUser?.role || 'primary']} • ${currentUser?.state || 'भारत'}`,
+          roleEn: `${t.roles[currentUser?.role || 'primary']} • ${currentUser?.state || 'India'}`,
+          textHi: text.trim(),
+          textEn: text.trim(),
+          reactions: rxPicked ? { [rxPicked]: 1 } : { helpful: 1 },
+          comments: [],
+          reachLimited: false
+        };
+        const next = [item, ...posts];
+        setPosts(next);
+        lsSet('posts', next);
+        setText('');
+        setRxPicked(null);
+        setShowRx(false);
+        recordEvent('post_created');
+        notify(lang === 'hi' ? 'आपकी पोस्ट साझा कर दी गई है।' : 'Your post has been shared.');
+
+        if (cloudConnected && dbInstance && window.AnveshanFirebase) {
+          try {
+            const fb = window.AnveshanFirebase;
+            await fb.setDoc(fb.doc(dbInstance, 'anveshan_posts', item.id), item);
+          } catch {}
+        }
+      };
+
+      const reactToPost = (postId, rxId) => {
+        const next = posts.map((p) =>
+          p.id === postId
+            ? { ...p, reactions: { ...p.reactions, [rxId]: (p.reactions?.[rxId] || 0) + 1 } }
+            : p
+        );
+        setPosts(next);
+        lsSet('posts', next);
+      };
+
+      const submitComment = (postId) => {
+        const val = commentsMap[postId];
+        if (!val || !val.trim()) return;
+        const next = posts.map((p) =>
+          p.id === postId
+            ? { ...p, comments: [...(p.comments || []), { id: 'c-' + Date.now(), author: currentUser?.name || 'Teacher', text: val.trim() }] }
+            : p
+        );
+        setPosts(next);
+        lsSet('posts', next);
+        setCommentsMap((prev) => ({ ...prev, [postId]: '' }));
+      };
+
+      const submitAppeal = (e) => {
+        e.preventDefault();
+        if (!appealPost) return;
+        const next = posts.map((p) =>
+          p.id === appealPost.id ? { ...p, reviewRequested: true, appealNote: appealText } : p
+        );
+        setPosts(next);
+        lsSet('posts', next);
+        setAppealPost(null);
+        setAppealText('');
+        notify(lang === 'hi' ? 'समीक्षा अनुरोध दर्ज किया गया।' : 'Review request submitted.');
+      };
+
+      return (
+        <div className="space-y-5">
+          {/* Post Composer Card (Matches 2.png top-center) */}
+          <div className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] shadow-2xs">
+            <div className="font-bold text-base text-[#2E3849] mb-3">{t.postHeading}</div>
+            <form onSubmit={publishPost}>
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-[#A6715C] text-white font-bold flex items-center justify-center shrink-0">
+                  {currentUser?.name?.[0]?.toUpperCase() || 'अ'}
+                </div>
+                <textarea
+                  rows={2}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  placeholder={t.postPh}
+                  className="w-full p-3 rounded-2xl bg-white border border-[#D4D0BE] text-sm focus:outline-none focus:border-[#6C7D6B] devanagari-safe"
+                />
+              </div>
+
+              {showRx && (
+                <div className="mt-3 p-3 rounded-2xl bg-[#F3F0DE] flex flex-wrap gap-2">
+                  {REACTIONS.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => { setRxPicked(r.id); setShowRx(false); }}
+                      className={`px-3 py-1 rounded-full text-xs border ${
+                        rxPicked === r.id ? 'bg-[#6C7D6B] text-white' : 'bg-white border-[#D4D0BE]'
+                      }`}
+                    >
+                      {r.emoji} {lang === 'hi' ? r.hi : r.en}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-3 pt-2.5 border-t border-[#F3F0DE] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-3 text-sm text-[#4B5866]">
+                  <button type="button" onClick={() => setShowRx(!showRx)} className="px-2.5 py-1 rounded-full bg-[#F3F0DE] text-xs font-semibold">
+                    😊 {lang === 'hi' ? 'अभिव्यक्ति भाव' : 'Expression'}
+                  </button>
+                  <span className="text-[11px] hidden sm:inline">
+                    {lang === 'hi' ? 'बच्चों की पहचान साझा न करें' : 'No identifying child details'}
+                  </span>
+                </div>
+                <button
+                  type="submit"
+                  className="px-5 py-1.5 rounded-full bg-[#6C7D6B] hover:bg-[#5B6B5A] text-white text-xs font-semibold"
+                >
+                  {t.postBtn}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* Profile Intro Nudge Card with Left Sage Bar (Matches 2.png middle card) */}
+          <div className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] border-l-4 border-l-[#6C7D6B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="font-bold text-base text-[#2E3849] devanagari-safe">{t.profileIntro}</h3>
+              <p className="text-xs text-[#4B5866] mt-1">
+                {lang === 'hi' ? 'अपने बारे में थोड़ा जोड़ें और गोपनीयता चुनें' : 'Add a little about yourself & set visibility'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveNav('profile')}
+              className="px-4 py-2 rounded-xl bg-[#E5EDE2] hover:bg-[#B6C8B0]/60 text-xs font-bold text-[#2E3849] shrink-0 self-start sm:self-center"
+            >
+              {t.tellUsBtn}
+            </button>
+          </div>
+
+          {/* Community Feed */}
+          <h3 className="font-bold text-base text-[#2E3849] px-1">{t.fromCommunity}</h3>
+
+          <div className="space-y-4">
+            {posts.map((p) => (
+              <article key={p.id} className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[#DFC69F] text-[#2E3849] font-bold flex items-center justify-center text-sm shrink-0">
+                    {p.author?.[0] || 'R'}
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm text-[#2E3849]">
+                      {lang === 'hi' ? p.authorHi || p.author : p.author}
+                    </div>
+                    <div className="text-[11px] text-[#4B5866]">
+                      {lang === 'hi' ? p.roleHi : p.roleEn}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-white border border-[#F3F0DE] text-sm text-[#2E3849] leading-relaxed devanagari-safe">
+                  {lang === 'hi' ? p.textHi : p.textEn}
+                </div>
+
+                {/* Transparent Moderation Notice (S18) */}
+                {p.reachLimited && (
+                  <div className="p-3.5 rounded-2xl bg-[#F3EAD6] border border-[#CB8A6F] space-y-1.5 text-xs">
+                    <div className="font-bold text-[#A6715C]">
+                      ⚠️ {lang === 'hi' ? p.ruleHi : p.ruleEn}
+                    </div>
+                    <p className="text-[#4B5866]">{lang === 'hi' ? p.reasonHi : p.reasonEn}</p>
+                    {p.reviewRequested ? (
+                      <div className="font-semibold text-[#6C7D6B]">
+                        ✓ {lang === 'hi' ? 'समीक्षा अनुरोध भेजा गया' : 'Review requested'}
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAppealPost(p)}
+                        className="px-3 py-1 rounded-lg bg-[#A6715C] text-white font-semibold"
+                      >
+                        {lang === 'hi' ? 'समीक्षा का अनुरोध करें' : 'Request review'}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Reactions */}
+                <div className="flex flex-wrap gap-2">
+                  {REACTIONS.slice(0, 4).map((r) => {
+                    const cnt = p.reactions?.[r.id] || 0;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => reactToPost(p.id, r.id)}
+                        className={`px-2.5 py-1 rounded-full text-xs border ${
+                          cnt > 0 ? 'bg-[#E5EDE2] border-[#B6C8B0] font-semibold' : 'bg-white border-[#E2DFCE]'
+                        }`}
+                      >
+                        {r.emoji} {lang === 'hi' ? r.hi : r.en} {cnt > 0 ? cnt : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Comments */}
+                <div className="pt-2 border-t border-[#F3F0DE] space-y-2">
+                  {(p.comments || []).map((c) => (
+                    <div key={c.id} className="text-xs bg-[#F3F0DE] px-3 py-2 rounded-xl">
+                      <strong>{c.author}:</strong> {c.text}
+                    </div>
+                  ))}
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={commentsMap[p.id] || ''}
+                      onChange={(e) => setCommentsMap((prev) => ({ ...prev, [p.id]: e.target.value }))}
+                      onKeyDown={(e) => e.key === 'Enter' && submitComment(p.id)}
+                      placeholder={lang === 'hi' ? 'टिप्पणी लिखें...' : 'Write a comment...'}
+                      className="flex-1 px-3 py-1.5 rounded-full bg-white border border-[#D4D0BE] text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => submitComment(p.id)}
+                      className="px-3 py-1.5 rounded-full bg-[#E5EDE2] text-xs font-semibold"
+                    >
+                      {lang === 'hi' ? 'भेजें' : 'Send'}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {appealPost && (
+            <div className="fixed inset-0 bg-[#2E3849]/40 z-50 flex items-center justify-center p-4">
+              <div className="bg-[#FAF9F2] rounded-3xl max-w-md w-full p-6 border border-[#E2DFCE] space-y-3">
+                <h4 className="font-bold text-base">
+                  {lang === 'hi' ? 'पहुँच सीमा की समीक्षा का अनुरोध' : 'Request Reach-Limit Review'}
+                </h4>
+                <form onSubmit={submitAppeal} className="space-y-3">
+                  <textarea
+                    rows={3}
+                    required
+                    value={appealText}
+                    onChange={(e) => setAppealText(e.target.value)}
+                    placeholder={lang === 'hi' ? 'अपना पक्ष लिखें...' : 'Briefly explain why this post is relevant...'}
+                    className="w-full p-3 rounded-xl bg-white border border-[#D4D0BE] text-xs"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setAppealPost(null)} className="px-3 py-1.5 text-xs">Cancel</button>
+                    <button type="submit" className="px-4 py-1.5 rounded-xl bg-[#6C7D6B] text-white text-xs font-semibold">
+                      Submit
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 10. TEACHER SPACE (UPLOAD MATERIAL + FEEDBACK DIMENSIONS + RESOURCE DASHBOARD)
+    // =========================================================================
+    function TeacherSpaceView() {
+      const { t, lang, currentUser, materials, setMaterials, notify, setFeedbackModalAspect } = useContext(AppCtx);
+      const [openForm, setOpenForm] = useState(false);
+      const [title, setTitle] = useState('');
+      const [summary, setSummary] = useState('');
+      const [steps, setSteps] = useState('');
+      const [dims, setDims] = useState(['clarity', 'practical', 'relevance']);
+
+      const toggleDim = (id) => {
+        setDims((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+      };
+
+      const addMat = (e) => {
+        e.preventDefault();
+        if (!title.trim()) return;
+        const scores = {};
+        dims.forEach((d) => { scores[d] = 4.6; });
+        const item = {
+          id: 'm-' + Date.now(),
+          titleHi: title.trim(),
+          titleEn: title.trim(),
+          summaryHi: summary.trim() || title.trim(),
+          summaryEn: summary.trim() || title.trim(),
+          author: currentUser?.name || 'Teacher',
+          duration: '5 min',
+          grade: 'primary',
+          views: 1,
+          completions: 0,
+          dimensions: dims,
+          scores,
+          stepsHi: [steps.trim() || summary.trim()],
+          stepsEn: [steps.trim() || summary.trim()]
+        };
+        const next = [item, ...materials];
+        setMaterials(next);
+        lsSet('materials', next);
+        setTitle(''); setSummary(''); setSteps('');
+        setOpenForm(false);
+        notify(lang === 'hi' ? 'शिक्षण सामग्री प्रकाशित हो गई!' : 'Learning material shared!');
+      };
+
+      return (
+        <div className="space-y-5">
+          <div className="bg-[#E5EDE2] rounded-3xl p-6 border border-[#B6C8B0]">
+            <div className="flex justify-between items-start gap-2">
+              <div>
+                <h2 className="text-xl font-bold text-[#2E3849]">
+                  {lang === 'hi' ? 'शिक्षक स्थान — ज्ञान साझा करें' : 'Teacher Space — Contribute & Share'}
+                </h2>
+                <p className="text-xs text-[#4B5866] mt-1">
+                  {lang === 'hi'
+                    ? 'सामग्री साझा करें और अपनी सामग्री के लिए उपयुक्त फीडबैक आयाम चुनें (यह शिक्षक का मूल्यांकन नहीं है)।'
+                    : 'Share resources and pick feedback dimensions about the material—not a teacher quality score.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackModalAspect('asp-07')}
+                className="text-xs text-[#A6715C] underline font-semibold shrink-0"
+              >
+                {t.feedbackBtn}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpenForm(!openForm)}
+              className="mt-4 px-5 py-2.5 rounded-xl bg-[#6C7D6B] text-white text-xs font-semibold"
+            >
+              + {lang === 'hi' ? 'नई शिक्षण सामग्री साझा करें' : 'Share New Learning Material'}
+            </button>
+          </div>
+
+          {openForm && (
+            <form onSubmit={addMat} className="bg-[#FAF9F2] rounded-3xl p-6 border border-[#A6715C] space-y-3 text-xs">
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={lang === 'hi' ? 'सामग्री का शीर्षक' : 'Material Title'}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D4D0BE]"
+              />
+              <input
+                type="text"
+                required
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                placeholder={lang === 'hi' ? 'संक्षिप्त विवरण' : 'Short Summary'}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#D4D0BE]"
+              />
+              <textarea
+                rows={3}
+                value={steps}
+                onChange={(e) => setSteps(e.target.value)}
+                placeholder={lang === 'hi' ? 'मुख्य शिक्षण चरण लिखें...' : 'Write key teaching steps...'}
+                className="w-full p-3 rounded-xl bg-white border border-[#D4D0BE]"
+              />
+              <div className="p-3 rounded-2xl bg-[#F3F0DE] space-y-1.5">
+                <div className="font-bold text-[#2E3849]">
+                  {lang === 'hi' ? 'इस सामग्री पर किस प्रकार का फीडबैक चाहिए?' : 'Select feedback dimensions for this material:'}
+                </div>
+                {FEEDBACK_DIMENSIONS.map((d) => (
+                  <label key={d.id} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={dims.includes(d.id)}
+                      onChange={() => toggleDim(d.id)}
+                      className="accent-[#6C7D6B]"
+                    />
+                    <span>{lang === 'hi' ? d.hi : d.en}</span>
+                  </label>
+                ))}
+              </div>
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-[#A6715C] text-white font-semibold">
+                {lang === 'hi' ? 'प्रकाशित करें' : 'Publish'}
+              </button>
+            </form>
+          )}
+
+          {/* Creator Material Feedback Cards */}
+          <div className="space-y-4">
+            {materials.map((m) => (
+              <div key={m.id} className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <div>
+                    <h4 className="font-bold text-base text-[#2E3849]">{lang === 'hi' ? m.titleHi : m.titleEn}</h4>
+                    <p className="text-xs text-[#4B5866]">{m.author}</p>
+                  </div>
+                  <div className="flex gap-2 text-xs">
+                    <span className="px-2.5 py-1 rounded-xl bg-[#F3F0DE] font-bold">
+                      {m.views} {lang === 'hi' ? 'पहुँच' : 'Views'}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-xl bg-[#E5EDE2] font-bold text-[#6C7D6B]">
+                      {m.completions} {lang === 'hi' ? 'पूर्ण' : 'Done'}
+                    </span>
+                  </div>
+                </div>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {(m.dimensions || []).map((dId) => {
+                    const meta = FEEDBACK_DIMENSIONS.find((x) => x.id === dId);
+                    if (!meta) return null;
+                    return (
+                      <div key={dId} className="p-2.5 rounded-xl bg-white border border-[#E2DFCE] text-xs flex justify-between">
+                        <span>{lang === 'hi' ? meta.hi : meta.en}</span>
+                        <strong className="text-[#6C7D6B]">{m.scores?.[dId] || 4.7}/5</strong>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 11. LEARNER SPACE (COMPLETED / NOT COMPLETED + READER LAUNCH)
+    // =========================================================================
+    function LearnerSpaceView() {
+      const { t, lang, currentUser, materials, setReaderMaterial, setFeedbackModalAspect } = useContext(AppCtx);
+
+      return (
+        <div className="space-y-5">
+          <div className="bg-[#F3EAD6] rounded-3xl p-6 border border-[#DFC69F] flex justify-between items-start gap-2">
+            <div>
+              <h2 className="text-xl font-bold text-[#2E3849]">
+                {lang === 'hi' ? 'विद्यार्थी स्थान — शिक्षक का अध्ययन कोना' : 'Learner Space — Teacher’s Study Corner'}
+              </h2>
+              <p className="text-xs text-[#4B5866] mt-1">
+                {lang === 'hi'
+                  ? 'केवल दो स्पष्ट स्थितियाँ: पूर्ण (Completed) या अपूर्ण (Not completed)। अधूरी सामग्री बाद में जारी रखें।'
+                  : 'Clear states only: Completed or Not completed. Resume unfinished materials anytime.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFeedbackModalAspect('asp-08')}
+              className="text-xs text-[#A6715C] underline font-semibold shrink-0"
+            >
+              {t.feedbackBtn}
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {materials.map((m) => {
+              const st = currentUser?.matStates?.[m.id] || 'not_completed';
+              const isDone = st === 'completed';
+              return (
+                <div key={m.id} className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] space-y-3">
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="text-xs px-3 py-1 rounded-full bg-[#E5EDE2] font-semibold">{m.duration}</span>
+                    <span
+                      className={`text-xs px-3 py-1 rounded-full font-bold ${
+                        isDone ? 'bg-[#6C7D6B] text-white' : 'bg-[#F3F0DE] text-[#4B5866]'
+                      }`}
+                    >
+                      {isDone ? `⭐ ${t.completedLabel}` : t.notCompletedLabel}
+                    </span>
+                  </div>
+                  <h3 className="font-bold text-base text-[#2E3849]">{lang === 'hi' ? m.titleHi : m.titleEn}</h3>
+                  <p className="text-xs text-[#4B5866] leading-relaxed">{lang === 'hi' ? m.summaryHi : m.summaryEn}</p>
+                  <div className="pt-2 flex justify-between items-center border-t border-[#F3F0DE]">
+                    <span className="text-xs text-[#4B5866]">{m.author}</span>
+                    <button
+                      type="button"
+                      onClick={() => setReaderMaterial(m)}
+                      className="px-4 py-2 rounded-xl bg-[#6C7D6B] text-white text-xs font-semibold"
+                    >
+                      {st === 'in_progress'
+                        ? (lang === 'hi' ? 'जहाँ छोड़ा था वहाँ से जारी रखें' : 'Resume reading')
+                        : (lang === 'hi' ? 'पढ़ना शुरू करें' : 'Open Reader')}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    function MaterialReaderModal({ material, onClose }) {
+      const { t, lang, currentUser, saveUserRecord, notify } = useContext(AppCtx);
+      const st = currentUser?.matStates?.[material.id] || 'not_completed';
+      const steps = lang === 'hi' ? material.stepsHi : material.stepsEn;
+
+      const setProgress = (nextState) => {
+        saveUserRecord({
+          ...currentUser,
+          matStates: { ...(currentUser?.matStates || {}), [material.id]: nextState }
+        });
+        notify(
+          nextState === 'completed'
+            ? (lang === 'hi' ? 'सामग्री पूर्ण हुई! प्रायोगिक पहचान तारा जोड़ा गया।' : 'Marked Completed! Provisional star added.')
+            : (lang === 'hi' ? 'प्रगति सहेजी गई — आप बाद में जारी रख सकते हैं।' : 'Saved to continue later.')
+        );
+        if (nextState === 'in_progress') onClose();
+      };
+
+      return (
+        <div className="fixed inset-0 bg-[#2E3849]/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#FAF9F2] rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col border border-[#E2DFCE] overflow-hidden">
+            <div className="px-6 py-4 bg-[#F3F0DE] flex justify-between items-center border-b border-[#E2DFCE]">
+              <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E5EDE2]">
+                {st === 'completed' ? t.completedLabel : t.notCompletedLabel}
+              </span>
+              <button type="button" onClick={onClose} className="font-bold text-sm">✕</button>
+            </div>
+            <div className="p-6 overflow-y-auto space-y-4 flex-1">
+              <h2 className="text-xl font-bold text-[#2E3849]">{lang === 'hi' ? material.titleHi : material.titleEn}</h2>
+              <div className="bg-white p-4 rounded-2xl border border-[#E2DFCE] space-y-3">
+                {steps.map((s, i) => (
+                  <p key={i} className="text-sm text-[#2E3849] leading-relaxed devanagari-safe">{s}</p>
+                ))}
+              </div>
+              <p className="text-[11px] text-[#4B5866]">
+                {lang === 'hi'
+                  ? 'नोट: पूर्णता पहचान और तारा डिज़ाइन अभी प्रायोगिक है और डिफ़ॉल्ट रूप से निजी रहता है।'
+                  : 'Note: Completion star recognition is a provisional placeholder and stays private by default.'}
+              </p>
+            </div>
+            <div className="px-6 py-4 bg-[#FAF9F2] border-t border-[#E2DFCE] flex justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setProgress('in_progress')}
+                className="px-4 py-2 rounded-xl border border-[#D4D0BE] text-xs font-semibold"
+              >
+                {t.continueLater}
+              </button>
+              <button
+                type="button"
+                onClick={() => setProgress('completed')}
+                className="px-5 py-2 rounded-xl bg-[#6C7D6B] text-white text-xs font-semibold"
+              >
+                ✓ {t.markCompleted}
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 12. QUESTION-LED LEARNING PROMPTS (3 / 5 / 10 MINUTE FORMATS)
+    // =========================================================================
+    function LearningPromptsView() {
+      const { lang } = useContext(AppCtx);
+      const [picked, setPicked] = useState(null);
+      const [mins, setMins] = useState('3');
+      const lp = SEED_PROMPTS[0];
+
+      return (
+        <div className="bg-[#FAF9F2] rounded-3xl p-6 border border-[#E2DFCE] space-y-4">
+          <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#E5EDE2] text-[#6C7D6B]">
+            {lang === 'hi' ? lp.topicHi : lp.topicEn}
+          </span>
+          <h3 className="font-bold text-lg text-[#2E3849] devanagari-safe">
+            {lang === 'hi' ? lp.qHi : lp.qEn}
+          </h3>
+          <div className="space-y-2.5">
+            {lp.options.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => setPicked(o.id)}
+                className={`w-full p-4 rounded-2xl border text-left text-sm ${
+                  picked === o.id ? 'bg-[#E5EDE2] border-[#6C7D6B] font-semibold' : 'bg-white border-[#E2DFCE]'
+                }`}
+              >
+                {lang === 'hi' ? o.hi : o.en}
+              </button>
+            ))}
+          </div>
+          {picked && (
+            <div className="p-4 rounded-2xl bg-[#F3EAD6] border border-[#DFC69F] space-y-3">
+              <p className="text-xs sm:text-sm text-[#2E3849]">{lang === 'hi' ? lp.nudgeHi : lp.nudgeEn}</p>
+              <div className="flex gap-2">
+                {['3', '5', '10'].map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setMins(m)}
+                    className={`px-3 py-1 rounded-full text-xs font-bold ${
+                      mins === m ? 'bg-[#A6715C] text-white' : 'bg-white border border-[#D4D0BE]'
+                    }`}
+                  >
+                    {m} {lang === 'hi' ? 'मिनट' : 'min'}
+                  </button>
+                ))}
+              </div>
+              <div className="p-3.5 rounded-xl bg-white text-xs sm:text-sm text-[#2E3849] leading-relaxed">
+                {lp.lessons[mins]}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 13. PROFILE & GRANULAR PRIVACY VIEW
+    // =========================================================================
+    function ProfileView() {
+      const { currentUser, saveUserRecord, t, lang, notify } = useContext(AppCtx);
+
+      const toggleShare = (key) => {
+        saveUserRecord({ ...currentUser, [key]: !currentUser?.[key] });
+        notify(lang === 'hi' ? 'गोपनीयता विकल्प अपडेट किया गया।' : 'Privacy option updated.');
+      };
+
+      return (
+        <div className="bg-[#FAF9F2] rounded-3xl p-6 border border-[#E2DFCE] space-y-5">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-[#6C7D6B] text-white font-bold text-xl flex items-center justify-center">
+              {currentUser?.name?.[0]?.toUpperCase() || 'अ'}
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-[#2E3849]">{currentUser?.name}</h2>
+              <p className="text-xs text-[#4B5866]">
+                {t.roles[currentUser?.role || 'primary']} • {currentUser?.state} • ID: {currentUser?.testerCode}
+              </p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-white border border-[#E2DFCE] space-y-3">
+            <div className="flex justify-between items-center gap-2">
+              <div>
+                <div className="font-bold text-sm">
+                  {lang === 'hi' ? 'शिक्षक और विद्यार्थी समय-संतुलन' : 'Persona Time Split'}
+                </div>
+                <div className="text-xs text-[#4B5866]">
+                  {lang === 'hi' ? 'डिफ़ॉल्ट रूप से निजी — चाहें तो साझा करें' : 'Private by default — opt in to share'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => toggleShare('shareTimePublic')}
+                className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                  currentUser?.shareTimePublic ? 'bg-[#6C7D6B] text-white' : 'bg-[#F3F0DE]'
+                }`}
+              >
+                {currentUser?.shareTimePublic ? `🔓 ${t.pubBadge}` : `🔒 ${t.privBadge}`}
+              </button>
+            </div>
+            <div className="w-full h-3 rounded-full bg-[#F3F0DE] overflow-hidden flex">
+              <div className="bg-[#6C7D6B] h-full" style={{ width: '45%' }} />
+              <div className="bg-[#7C88A4] h-full" style={{ width: '55%' }} />
+            </div>
+            <div className="flex justify-between text-xs text-[#4B5866]">
+              <span>{t.spaceTeacher}: 45%</span>
+              <span>{t.spaceStudent}: 55%</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 14. GLOBAL SEARCH VIEW
+    // =========================================================================
+    function SearchView() {
+      const { searchQ, posts, materials, news, lang, setActiveNav, setReaderMaterial } = useContext(AppCtx);
+      const q = searchQ.toLowerCase().trim();
+
+      const mPosts = posts.filter((p) => p.textHi.toLowerCase().includes(q) || p.textEn.toLowerCase().includes(q));
+      const mMats = materials.filter((m) => m.titleHi.toLowerCase().includes(q) || m.titleEn.toLowerCase().includes(q));
+      const mNews = news.filter((n) => n.titleHi.toLowerCase().includes(q) || n.titleEn.toLowerCase().includes(q));
+
+      return (
+        <div className="bg-[#FAF9F2] rounded-3xl p-6 border border-[#E2DFCE] space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="font-bold text-base">
+              {lang === 'hi' ? `"${searchQ}" के खोज परिणाम` : `Search results for "${searchQ}"`}
+            </h3>
+            <button type="button" onClick={() => setActiveNav('feed')} className="text-xs text-[#A6715C] underline">
+              {lang === 'hi' ? 'फ़ीड पर लौटें' : 'Back to feed'}
+            </button>
+          </div>
+          {mMats.map((m) => (
+            <div key={m.id} className="p-3.5 rounded-2xl bg-white border border-[#E2DFCE] flex justify-between items-center">
+              <span className="text-xs font-bold">{lang === 'hi' ? m.titleHi : m.titleEn}</span>
+              <button type="button" onClick={() => setReaderMaterial(m)} className="px-3 py-1 rounded-xl bg-[#E5EDE2] text-xs font-semibold">
+                Open
+              </button>
+            </div>
+          ))}
+          {mPosts.map((p) => (
+            <div key={p.id} className="p-3.5 rounded-2xl bg-white border border-[#E2DFCE] text-xs">
+              <strong>{p.author}:</strong> {lang === 'hi' ? p.textHi : p.textEn}
+            </div>
+          ))}
+          {mNews.map((n) => (
+            <div key={n.id} className="p-3.5 rounded-2xl bg-white border border-[#E2DFCE] text-xs">
+              {lang === 'hi' ? n.titleHi : n.titleEn}
+            </div>
+          ))}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 15. RIGHT RAIL: EDUCATION NEWS + FOR YOU / A SMALL DISCOVERY (MATCHES 2.PNG)
+    // =========================================================================
+    function RightUpdatesRail() {
+      const { t, lang, news, sparks, materials, setReaderMaterial } = useContext(AppCtx);
+      const [stateF, setStateF] = useState('All');
+      const [domainF, setDomainF] = useState('primary');
+      const [spIdx, setSpIdx] = useState(0);
+
+      const shownNews = news.filter(
+        (n) => (stateF === 'All' || n.state === 'All' || n.state === stateF) && n.domain === domainF
+      );
+      const spark = sparks[spIdx % sparks.length] || sparks[0];
+      const featuredLesson = materials[0];
+
+      return (
+        <div className="space-y-5">
+          {/* Education news Card (Matches 2.png top-right) */}
+          <div className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] shadow-2xs space-y-3">
+            <h3 className="font-bold text-base text-[#2E3849]">{t.eduNews}</h3>
+
+            {/* Filter Pills: India | Your state | Primary */}
+            <div className="flex flex-wrap gap-1.5">
+              <span className="px-3 py-1 rounded-full bg-[#E5EDE2] text-xs font-semibold text-[#2E3849]">
+                {t.indiaPill}
+              </span>
+              <select
+                value={stateF}
+                onChange={(e) => setStateF(e.target.value)}
+                className="px-2.5 py-1 rounded-full bg-[#F3F0DE] text-xs text-[#2E3849] border border-[#E2DFCE] max-w-[115px] truncate"
+              >
+                <option value="All">{t.yourStatePill}</option>
+                {STATES_LIST.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+              <button
+                type="button"
+                onClick={() => setDomainF(domainF === 'primary' ? 'upper' : 'primary')}
+                className="px-3 py-1 rounded-full bg-[#F3F0DE] text-xs text-[#2E3849] border border-[#E2DFCE]"
+              >
+                {domainF === 'primary' ? t.primaryPill : t.upperPill}
+              </button>
+            </div>
+
+            <div className="divide-y divide-[#F3F0DE]">
+              {shownNews.map((item) => (
+                <div key={item.id} className="py-3 first:pt-1 last:pb-1">
+                  <div className="font-bold text-xs sm:text-sm text-[#2E3849] leading-snug devanagari-safe">
+                    {lang === 'hi' ? item.titleHi : item.titleEn}
+                  </div>
+                  <div className="text-[11px] text-[#4B5866] mt-1 flex justify-between">
+                    <span>{item.source}</span>
+                    <span>{item.date}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* For you: A small discovery + 4-min micro-lesson card (Matches 2.png bottom-right) */}
+          <div className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] space-y-3">
+            <div className="flex justify-between items-center">
+              <h4 className="font-bold text-sm text-[#2E3849]">{t.forYou}</h4>
+              <button
+                type="button"
+                onClick={() => setSpIdx((i) => i + 1)}
+                className="text-[11px] text-[#6C7D6B] font-semibold underline"
+              >
+                {lang === 'hi' ? 'अगली खोज' : 'Next'}
+              </button>
+            </div>
+
+            {/* Warm Sand "A small discovery / DID YOU KNOW?" Card */}
+            <div className="p-4 rounded-2xl bg-[#F3EAD6] border border-[#DFC69F] space-y-1">
+              <div className="font-bold text-xs text-[#2E3849]">{t.smallDiscovery}</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#A6715C]">
+                {t.didYouKnow}
+              </div>
+              <p className="text-xs text-[#2E3849] leading-relaxed devanagari-safe pt-0.5">
+                {lang === 'hi' ? spark.titleHi : spark.titleEn}
+              </p>
+            </div>
+
+            {/* Micro-lesson Card ("This is how to manage class... • 4 min") */}
+            {featuredLesson && (
+              <button
+                type="button"
+                onClick={() => setReaderMaterial(featuredLesson)}
+                className="w-full p-3.5 rounded-2xl bg-white border border-[#E2DFCE] hover:border-[#B6C8B0] text-left flex items-center gap-3 transition"
+              >
+                <div className="w-12 h-12 rounded-xl bg-[#DFC69F]/60 text-[#2E3849] flex items-center justify-center text-lg shrink-0">
+                  ▶️
+                </div>
+                <div className="min-w-0">
+                  <div className="font-bold text-xs text-[#2E3849] truncate">
+                    {lang === 'hi' ? featuredLesson.titleHi : featuredLesson.titleEn}
+                  </div>
+                  <p className="text-[11px] text-[#4B5866] line-clamp-2 mt-0.5">
+                    {lang === 'hi' ? featuredLesson.summaryHi : featuredLesson.summaryEn}
+                  </p>
+                </div>
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 16. PER-ASPECT TESTER FEEDBACK MODAL (10 PLATFORM ASPECTS + JSON BACKUP)
+    // =========================================================================
+    function TesterFeedbackModal({ initialAspect, onClose }) {
+      const {
+        lang, currentUser, aspectFeedbacks, setAspectFeedbacks,
+        notify, cloudConnected, dbInstance
+      } = useContext(AppCtx);
+
+      const [aspectId, setAspectId] = useState(initialAspect || 'asp-01');
+      const [clarity, setClarity] = useState(4);
+      const [useful, setUseful] = useState(4);
+      const [friction, setFriction] = useState('');
+      const [suggestion, setSuggestion] = useState('');
+
+      const myReviewed = aspectFeedbacks
+        .filter((f) => f.testerCode === currentUser?.testerCode)
+        .map((f) => f.aspectId);
+
+      const submitAspect = async (e) => {
+        e.preventDefault();
+        const meta = PLATFORM_ASPECTS.find((a) => a.id === aspectId);
+        const rec = {
+          id: 'fb-' + Date.now(),
+          testerCode: currentUser?.testerCode || 'guest',
+          testerName: currentUser?.name || 'Tester',
+          testerState: currentUser?.state || '',
+          aspectId,
+          aspectEn: meta?.en || aspectId,
+          clarity,
+          useful,
+          friction: friction.trim(),
+          suggestion: suggestion.trim(),
+          at: new Date().toISOString()
+        };
+        const next = [rec, ...aspectFeedbacks];
+        setAspectFeedbacks(next);
+        lsSet('aspectFeedbacks', next);
+
+        if (cloudConnected && dbInstance && window.AnveshanFirebase) {
+          try {
+            const fb = window.AnveshanFirebase;
+            await fb.setDoc(fb.doc(dbInstance, 'anveshan_feedback', rec.id), rec);
+          } catch {}
+        }
+
+        setFriction('');
+        setSuggestion('');
+        notify(lang === 'hi' ? 'इस पहलू पर आपकी प्रतिक्रिया सहेजी गई!' : 'Feedback saved for this aspect!');
+
+        const nextAsp = PLATFORM_ASPECTS.find((a) => a.id !== aspectId && !myReviewed.includes(a.id));
+        if (nextAsp) setAspectId(nextAsp.id);
+        else onClose();
+      };
+
+      const downloadMyJson = () => {
+        const myItems = aspectFeedbacks.filter((f) => f.testerCode === currentUser?.testerCode);
+        const blob = new Blob([JSON.stringify({ tester: currentUser, feedback: myItems }, null, 2)], {
+          type: 'application/json'
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `anveshan_feedback_${currentUser?.testerCode || 'tester'}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      return (
+        <div className="fixed inset-0 bg-[#2E3849]/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-[#FAF9F2] rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col border border-[#E2DFCE] overflow-hidden">
+            <div className="px-6 py-4 bg-[#E5EDE2] flex justify-between items-center border-b border-[#B6C8B0]">
+              <div>
+                <h3 className="font-bold text-base text-[#2E3849]">
+                  {lang === 'hi' ? 'प्रत्येक पहलू पर परीक्षण प्रतिक्रिया' : 'Per-Aspect Prototype Feedback'}
+                </h3>
+                <p className="text-[11px] text-[#4B5866]">
+                  {myReviewed.length} / 10 {lang === 'hi' ? 'पहलुओं की समीक्षा पूर्ण' : 'aspects reviewed'}
+                </p>
+              </div>
+              <button type="button" onClick={onClose} className="font-bold">✕</button>
+            </div>
+
+            <form onSubmit={submitAspect} className="p-6 overflow-y-auto space-y-4 text-xs flex-1">
+              <div>
+                <label className="block font-bold mb-1">
+                  {lang === 'hi' ? 'प्लेटफ़ॉर्म का पहलू चुनें:' : 'Choose platform aspect:'}
+                </label>
+                <select
+                  value={aspectId}
+                  onChange={(e) => setAspectId(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#D4D0BE] font-semibold"
+                >
+                  {PLATFORM_ASPECTS.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {myReviewed.includes(a.id) ? '✓ ' : ''}{lang === 'hi' ? a.hi : a.en}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-3 rounded-2xl bg-white border border-[#E2DFCE]">
+                  <div className="font-bold mb-1.5">{lang === 'hi' ? 'स्पष्टता (1–5)' : 'Clarity (1–5)'}</div>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setClarity(n)}
+                        className={`flex-1 py-1.5 rounded-lg font-bold ${
+                          clarity === n ? 'bg-[#6C7D6B] text-white' : 'bg-[#F3F0DE]'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white border border-[#E2DFCE]">
+                  <div className="font-bold mb-1.5">{lang === 'hi' ? 'उपयोगिता (1–5)' : 'Usefulness (1–5)'}</div>
+                  <div className="flex gap-1">
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setUseful(n)}
+                        className={`flex-1 py-1.5 rounded-lg font-bold ${
+                          useful === n ? 'bg-[#A6715C] text-white' : 'bg-[#F3F0DE]'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold mb-1">
+                  {lang === 'hi' ? 'क्या कुछ अस्पष्ट या कठिन लगा?' : 'Was anything confusing or unclear?'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={friction}
+                  onChange={(e) => setFriction(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-[#D4D0BE]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold mb-1">
+                  {lang === 'hi' ? 'आपका सुझाव' : 'Your suggestion'}
+                </label>
+                <textarea
+                  rows={2}
+                  value={suggestion}
+                  onChange={(e) => setSuggestion(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-white border border-[#D4D0BE]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={downloadMyJson}
+                  className="px-3 py-2 rounded-xl bg-[#F3F0DE] text-[#2E3849] font-semibold"
+                >
+                  ⬇ {lang === 'hi' ? 'मेरी रिपोर्ट डाउनलोड करें' : 'Download My Report'}
+                </button>
+                <button type="submit" className="px-5 py-2 rounded-xl bg-[#6C7D6B] text-white font-semibold">
+                  {lang === 'hi' ? 'प्रतिक्रिया सहेजें' : 'Save Feedback'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // 17. ADMIN & RESEARCH CONTROL CENTER (50+ USERS, CLOUD SYNC & CSV EXPORTS)
+    // =========================================================================
+    function AdminDashboard() {
+      const {
+        setActiveNav, testers, aspectFeedbacks, telemetry,
+        news, setNews, fbConfig, setFbConfig, cloudConnected, notify
+      } = useContext(AppCtx);
+
+      const [unlocked, setUnlocked] = useState(false);
+      const [pin, setPin] = useState('');
+      const [tab, setTab] = useState('testers');
+      const [cfgText, setCfgText] = useState(JSON.stringify(fbConfig, null, 2));
+      const [newsHi, setNewsHi] = useState('');
+      const [newsEn, setNewsEn] = useState('');
+
+      const exportCsv = (filename, rows) => {
+        if (!rows || !rows.length) {
+          notify('No data rows to export yet.');
+          return;
+        }
+        const keys = Object.keys(rows[0]);
+        const csv = [
+          keys.join(','),
+          ...rows.map((r) =>
+            keys.map((k) => `"${String(typeof r[k] === 'object' ? JSON.stringify(r[k]) : (r[k] ?? '')).replace(/"/g, '""')}"`).join(',')
+          )
+        ].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      };
+
+      if (!unlocked) {
+        return (
+          <div className="max-w-md mx-auto bg-[#FAF9F2] rounded-3xl p-8 border border-[#E2DFCE] text-center space-y-4">
+            <h2 className="text-xl font-bold text-[#2E3849]">Admin & Research Control</h2>
+            <p className="text-xs text-[#4B5866]">Enter Admin PIN (Default: ANVESHAN2026)</p>
+            <input
+              type="password"
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+              placeholder="ANVESHAN2026"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#D4D0BE] text-center text-sm"
+            />
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setActiveNav('feed')} className="flex-1 py-2 rounded-xl border text-xs">
+                Back
+              </button>
+              <button
+                type="button"
+                onClick={() => { if (!pin || pin.trim().toUpperCase() === 'ANVESHAN2026') setUnlocked(true); }}
+                className="flex-1 py-2 rounded-xl bg-[#2E3849] text-white text-xs font-semibold"
+              >
+                Unlock
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="space-y-5">
+          <div className="bg-[#2E3849] text-[#FAF9F2] rounded-3xl p-6 flex flex-wrap justify-between items-center gap-4">
+            <div>
+              <div className="text-xs text-[#B6C8B0] font-bold">
+                Cloud Sync: {cloudConnected ? '🟢 Connected (Multi-Device Live)' : '🟡 Browser Mode (Configure Cloud Sync tab for 50 phones)'}
+              </div>
+              <h2 className="text-xl font-bold mt-1">
+                Testers: {testers.length} / 50+ • Aspect Feedbacks: {aspectFeedbacks.length}
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <button type="button" onClick={() => exportCsv('anveshan_testers.csv', testers)} className="px-3 py-2 rounded-xl bg-[#6C7D6B] font-semibold">
+                Export Testers CSV
+              </button>
+              <button type="button" onClick={() => exportCsv('anveshan_feedback.csv', aspectFeedbacks)} className="px-3 py-2 rounded-xl bg-[#A6715C] font-semibold">
+                Export Feedback CSV
+              </button>
+              <button type="button" onClick={() => setActiveNav('feed')} className="px-3 py-2 rounded-xl border border-white/30">
+                Exit
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              { id: 'testers', label: `1. Tester Roster (${testers.length})` },
+              { id: 'feedback', label: `2. Aspect Feedback (${aspectFeedbacks.length})` },
+              { id: 'cloud', label: '3. Cloud Sync Setup (50+ Phones)' },
+              { id: 'content', label: '4. Add News Content' }
+            ].map((tb) => (
+              <button
+                key={tb.id}
+                type="button"
+                onClick={() => setTab(tb.id)}
+                className={`px-4 py-2 rounded-2xl text-xs font-bold ${
+                  tab === tb.id ? 'bg-[#6C7D6B] text-white' : 'bg-[#FAF9F2] border border-[#E2DFCE]'
+                }`}
+              >
+                {tb.label}
+              </button>
+            ))}
+          </div>
+
+          {tab === 'testers' && (
+            <div className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#E2DFCE] text-[#4B5866]">
+                    <th className="py-2 px-3">ID</th>
+                    <th className="py-2 px-3">Name</th>
+                    <th className="py-2 px-3">State</th>
+                    <th className="py-2 px-3">Persona</th>
+                    <th className="py-2 px-3">Aspects Reviewed</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F0DE]">
+                  {testers.map((u) => (
+                    <tr key={u.id}>
+                      <td className="py-2.5 px-3 font-bold text-[#6C7D6B]">{u.testerCode}</td>
+                      <td className="py-2.5 px-3 font-semibold">{u.name}</td>
+                      <td className="py-2.5 px-3">{u.state}</td>
+                      <td className="py-2.5 px-3 uppercase">{u.persona}</td>
+                      <td className="py-2.5 px-3 font-bold text-[#A6715C]">
+                        {aspectFeedbacks.filter((f) => f.testerCode === u.testerCode).length} / 10
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {tab === 'feedback' && (
+            <div className="bg-[#FAF9F2] rounded-3xl p-5 border border-[#E2DFCE] space-y-3 text-xs">
+              {aspectFeedbacks.length === 0 ? (
+                <p className="text-[#4B5866]">No aspect feedback submitted yet.</p>
+              ) : (
+                aspectFeedbacks.map((f) => (
+                  <div key={f.id} className="p-3.5 rounded-2xl bg-white border border-[#E2DFCE] space-y-1">
+                    <div className="font-bold">{f.aspectEn} — {f.testerName} ({f.testerCode})</div>
+                    <div>Clarity: {f.clarity}/5 • Usefulness: {f.useful}/5</div>
+                    {f.friction && <div className="text-[#A6715C]">Confusion: {f.friction}</div>}
+                    {f.suggestion && <div className="text-[#4B5866]">Suggestion: {f.suggestion}</div>}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {tab === 'cloud' && (
+            <div className="bg-[#FAF9F2] rounded-3xl p-6 border border-[#E2DFCE] space-y-3 text-xs">
+              <h3 className="font-bold text-sm">Connect Free Firebase Firestore for 50+ Remote Testers</h3>
+              <p className="text-[#4B5866]">
+                Paste your Firebase Web App config JSON below and click Save & Connect so all 50 teachers sync into this dashboard across devices:
+              </p>
+              <textarea
+                rows={8}
+                value={cfgText}
+                onChange={(e) => setCfgText(e.target.value)}
+                className="w-full p-3 rounded-xl bg-white border border-[#D4D0BE] font-mono text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    const parsed = JSON.parse(cfgText);
+                    setFbConfig(parsed);
+                    lsSet('fbConfig', parsed);
+                    notify('Firebase configuration saved! Reconnecting...');
+                  } catch {
+                    notify('Invalid JSON format.');
+                  }
+                }}
+                className="px-5 py-2.5 rounded-xl bg-[#6C7D6B] text-white font-semibold"
+              >
+                Save & Connect Cloud Sync
+              </button>
+            </div>
+          )}
+
+          {tab === 'content' && (
+            <div className="bg-[#FAF9F2] rounded-3xl p-6 border border-[#E2DFCE] space-y-3 text-xs">
+              <h3 className="font-bold text-sm">Publish New Education News Item</h3>
+              <input
+                type="text"
+                value={newsHi}
+                onChange={(e) => setNewsHi(e.target.value)}
+                placeholder="समाचार शीर्षक (हिन्दी)"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-[#D4D0BE]"
+              />
+              <input
+                type="text"
+                value={newsEn}
+                onChange={(e) => setNewsEn(e.target.value)}
+                placeholder="News Headline (English)"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-[#D4D0BE]"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!newsHi.trim() && !newsEn.trim()) return;
+                  const next = [
+                    {
+                      id: 'n-' + Date.now(),
+                      state: 'All',
+                      domain: 'primary',
+                      titleHi: newsHi.trim() || newsEn.trim(),
+                      titleEn: newsEn.trim() || newsHi.trim(),
+                      source: 'Anveshan Editorial',
+                      date: 'Today'
+                    },
+                    ...news
+                  ];
+                  setNews(next);
+                  lsSet('news', next);
+                  setNewsHi(''); setNewsEn('');
+                  notify('News item published!');
+                }}
+                className="px-4 py-2 rounded-xl bg-[#6C7D6B] text-white font-semibold"
+              >
+                Publish News
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
