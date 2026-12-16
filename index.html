@@ -614,6 +614,14 @@
       // Modals
       const [feedbackModalAspect, setFeedbackModalAspect] = useState(null);
       const [readerMaterial, setReaderMaterial] = useState(null);
+      const logout = () => {
+        setCurrentUser(null);
+        setStage('auth');
+        setFeedbackModalAspect(null);
+        setReaderMaterial(null);
+        setActiveNav('feed');
+      };
+
       const [toast, setToast] = useState('');
 
       const notify = (msg) => {
@@ -714,7 +722,7 @@
       const ctx = {
         lang, toggleLang, t,
         stage, setStage,
-        currentUser, saveUserRecord,
+        currentUser, saveUserRecord, logout,
         activeNav, setActiveNav,
         searchQ, setSearchQ,
         testers, setTesters,
@@ -2412,7 +2420,7 @@
     // 13. PROFILE & GRANULAR PRIVACY VIEW
     // =========================================================================
     function ProfileView() {
-      const { currentUser, saveUserRecord, t, lang, notify } = useContext(AppCtx);
+      const { currentUser, saveUserRecord, t, lang, notify, logout } = useContext(AppCtx);
 
       const toggleShare = (key) => {
         saveUserRecord({ ...currentUser, [key]: !currentUser?.[key] });
@@ -2461,6 +2469,16 @@
               <span>{t.spaceTeacher}: 45%</span>
               <span>{t.spaceStudent}: 55%</span>
             </div>
+          </div>
+
+          <div className="pt-2 border-t border-[#E2DFCE]">
+            <button
+              type="button"
+              onClick={logout}
+              className="w-full px-4 py-3 rounded-xl bg-[#F3F0DE] hover:bg-[#E5EDE2] border border-[#D4D0BE] text-sm font-semibold text-[#2E3849] text-left"
+            >
+              {lang === 'hi' ? 'बाहर निकलें / लॉग आउट' : 'Log out'}
+            </button>
           </div>
         </div>
       );
