@@ -1509,82 +1509,80 @@
 
     function ProfileSetupScreen() {
       const { currentUser, saveUserRecord, setStage, t, lang, toggleLang } = useContext(AppCtx);
-      const [fields, setFields] = useState(
-        currentUser?.profileFields || {
-          joy: { val: '', pub: true },
-          curious: { val: '', pub: true },
-          langs: { val: 'हिन्दी, अंग्रेज़ी', pub: true }
-        }
-      );
-
+      const [fields, setFields] = useState(currentUser?.profileFields || {
+        joy: { val: '', pub: true }, curious: { val: '', pub: true }, langs: { val: 'हिन्दी, अंग्रेज़ी', pub: true }
+      });
+      const [context, setContext] = useState(currentUser?.profileContext || {
+        country: 'India', state: '', city: '', localAreaLabel: '', localArea: '', cluster: '',
+        institutionType: '', institutionName: '', learnerAgeGroups: [], boards: [], domains: [], pub: false
+      });
+      const ageOptions = ['3–6','6–10','10–14','14–18','18–21','21+'];
+      const boardOptions = ['State board','CBSE','ICSE','Other / not listed'];
+      const domainOptions = ['ECCE / Early childhood','Foundational literacy and numeracy','Languages','Mathematics','Science','Social science','Arts and culture','Physical education','Traditional learning','Professional courses','Skill-based courses','Higher education / postgraduate'];
+      const institutionOptions = ['Anganwadi / ECCE','Primary school','Upper-primary school','Elementary school','High school','Inter / higher-secondary school','College','University','DIET','SCERT','SIEMAT','State Education Ministry','B.Ed. college','M.Ed. college','NCERT','Central University','Regional Institute of Education (RIE)','Other'];
       const items = [
         { key: 'joy', qHi: 'कक्षा में आपको सबसे ज़्यादा खुशी कब मिलती है?', qEn: 'What brings you the most joy in your classroom?' },
         { key: 'curious', qHi: 'इस वर्ष आप शिक्षण के किस पहलू को और गहराई से जानना चाहते हैं?', qEn: 'What aspect of teaching are you curious to explore this year?' },
         { key: 'langs', qHi: 'आप किन भाषाओं में पढ़ाते हैं?', qEn: 'Which languages do you teach in?' }
       ];
-
+      const updateContext = (key, value) => setContext((prev) => ({ ...prev, [key]: value }));
+      const toggleMulti = (key, value) => setContext((prev) => {
+        const list = prev[key] || [];
+        return { ...prev, [key]: list.includes(value) ? list.filter((x) => x !== value) : [...list, value] };
+      });
+      const label = (en, hi) => lang === 'hi' ? hi : en;
+      const selectClass = 'w-full px-3.5 py-2 rounded-xl bg-[#FAF9F2] border border-[#D4D0BE] text-sm';
+      const inputClass = 'w-full px-3.5 py-2 rounded-xl bg-[#FAF9F2] border border-[#D4D0BE] text-sm';
+      const renderChecks = (titleEn, titleHi, key, options) => (
+        <fieldset className="p-4 rounded-2xl bg-white border border-[#E2DFCE] space-y-2">
+          <legend className="px-1 text-xs sm:text-sm font-bold text-[#2E3849]">{label(titleEn, titleHi)}</legend>
+          <div className="grid sm:grid-cols-2 gap-2">
+            {options.map((option) => <label key={option} className="flex items-start gap-2 text-xs text-[#4B5866]">
+              <input type="checkbox" checked={(context[key] || []).includes(option)} onChange={() => toggleMulti(key, option)} className="accent-[#6C7D6B] mt-0.5" />
+              <span>{option}</span>
+            </label>)}
+          </div>
+        </fieldset>
+      );
       return (
         <div className="min-h-screen flex items-center justify-center p-4 sm:p-8">
-          <div className="max-w-2xl w-full bg-[#FAF9F2] rounded-3xl p-6 sm:p-9 border border-[#E2DFCE] space-y-5">
-            <div className="flex justify-between items-center">
-              <Wordmark />
-              <button type="button" onClick={toggleLang} className="px-3 py-1 rounded-full bg-[#F3F0DE] text-xs font-semibold">
-                {t.langBtn}
-              </button>
-            </div>
+          <div className="max-w-3xl w-full bg-[#FAF9F2] rounded-3xl p-6 sm:p-9 border border-[#E2DFCE] space-y-5">
+            <div className="flex justify-between items-center"><Wordmark /><button type="button" onClick={toggleLang} className="px-3 py-1 rounded-full bg-[#F3F0DE] text-xs font-semibold">{t.langBtn}</button></div>
             <h2 className="text-2xl font-bold text-[#2E3849] devanagari-safe">{t.profileIntro}</h2>
             <p className="text-xs sm:text-sm text-[#4B5866]">{t.profileIntroSub}</p>
-
-            <div className="space-y-3.5">
+            <section className="p-4 rounded-2xl bg-[#E5EDE2] border border-[#B6C8B0] space-y-3">
+              <h3 className="font-bold text-sm text-[#2E3849]">{label('Your education context','आपकी शिक्षा संबंधी जानकारी')}</h3>
+              <p className="text-xs text-[#4B5866]">{label('Visibility for these fields starts private. You can choose to share this section. State-specific administrative names can be refined later.','ये जानकारी शुरुआत में निजी रहेगी। आप इसे साझा करना चुन सकते हैं। राज्य के अनुसार प्रशासनिक नाम बाद में तय किए जा सकते हैं।')}</p>
+              <label className="flex justify-between items-center text-xs font-semibold"><span>{label('Share this section publicly','इस जानकारी को सार्वजनिक रूप से साझा करें')}</span><input type="checkbox" checked={!!context.pub} onChange={(e) => updateContext('pub', e.target.checked)} className="accent-[#6C7D6B]" /></label>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">{label('Country','देश')}<input className={inputClass} value={context.country} onChange={(e) => updateContext('country',e.target.value)} /></label>
+                <label className="text-xs font-semibold">{label('State / Union Territory','राज्य / केंद्रशासित प्रदेश')}<input className={inputClass} value={context.state} onChange={(e) => updateContext('state',e.target.value)} placeholder={label('Enter your state','अपना राज्य लिखें')} /></label>
+                <label className="text-xs font-semibold">{label('City / district','शहर / ज़िला')}<input className={inputClass} value={context.city} onChange={(e) => updateContext('city',e.target.value)} /></label>
+                <label className="text-xs font-semibold">{label('Local administrative unit (block/tehsil or local equivalent)','स्थानीय प्रशासनिक क्षेत्र (ब्लॉक/तहसील या स्थानीय नाम)')}<input className={inputClass} value={context.localArea} onChange={(e) => updateContext('localArea',e.target.value)} placeholder={label('Use the term used in your state','अपने राज्य में प्रचलित नाम लिखें')} /></label>
+                <label className="text-xs font-semibold">{label('Local unit name (optional)','स्थानीय इकाई का नाम (वैकल्पिक)')}<input className={inputClass} value={context.localAreaLabel} onChange={(e) => updateContext('localAreaLabel',e.target.value)} placeholder={label('Block, tehsil, mandal, etc.','ब्लॉक, तहसील, मंडल आदि')} /></label>
+                <label className="text-xs font-semibold">{label('Cluster / local equivalent','संकुल / स्थानीय समकक्ष')}<input className={inputClass} value={context.cluster} onChange={(e) => updateContext('cluster',e.target.value)} /></label>
+                <label className="text-xs font-semibold">{label('Institution type','संस्थान का प्रकार')}<select className={selectClass} value={context.institutionType} onChange={(e) => updateContext('institutionType',e.target.value)}><option value="">{label('Choose an institution','संस्थान चुनें')}</option>{institutionOptions.map((x)=><option key={x}>{x}</option>)}</select></label>
+                <label className="text-xs font-semibold">{label('Institution name (optional)','संस्थान का नाम (वैकल्पिक)')}<input className={inputClass} value={context.institutionName} onChange={(e) => updateContext('institutionName',e.target.value)} /></label>
+              </div>
+            </section>
+            {renderChecks('Who are your learners?','आपके विद्यार्थी किस आयु वर्ग के हैं?','learnerAgeGroups',ageOptions)}
+            {renderChecks('Board / affiliation','बोर्ड / संबद्धता','boards',boardOptions)}
+            {renderChecks('Subjects and learning domains you are interested in','आपकी रुचि के विषय और सीखने के क्षेत्र','domains',domainOptions)}
+            <section className="space-y-3">
+              <h3 className="font-bold text-sm text-[#2E3849]">{label('A little more about you','आपके बारे में कुछ और')}</h3>
               {items.map((it) => {
                 const f = fields[it.key] || { val: '', pub: true };
-                return (
-                  <div key={it.key} className="p-4 rounded-2xl bg-white border border-[#E2DFCE]">
-                    <div className="flex justify-between items-center gap-2 mb-2">
-                      <label className="text-xs sm:text-sm font-bold text-[#2E3849]">
-                        {lang === 'hi' ? it.qHi : it.qEn}
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setFields((prev) => ({
-                            ...prev,
-                            [it.key]: { ...f, pub: !f.pub }
-                          }))
-                        }
-                        className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                          f.pub ? 'bg-[#E5EDE2] text-[#2E3849]' : 'bg-[#F3EAD6] text-[#A6715C]'
-                        }`}
-                      >
-                        {f.pub ? `🔓 ${t.pubBadge}` : `🔒 ${t.privBadge}`}
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      value={f.val}
-                      onChange={(e) =>
-                        setFields((prev) => ({
-                          ...prev,
-                          [it.key]: { ...f, val: e.target.value }
-                        }))
-                      }
-                      className="w-full px-3.5 py-2 rounded-xl bg-[#FAF9F2] border border-[#D4D0BE] text-sm"
-                    />
-                  </div>
-                );
+                return <div key={it.key} className="p-4 rounded-2xl bg-white border border-[#E2DFCE]">
+                  <div className="flex justify-between items-center gap-2 mb-2"><label className="text-xs sm:text-sm font-bold text-[#2E3849]">{lang === 'hi' ? it.qHi : it.qEn}</label>
+                    <button type="button" onClick={() => setFields((prev) => ({...prev,[it.key]:{...f,pub:!f.pub}}))} className={`px-3 py-1 rounded-full text-xs font-semibold ${f.pub?'bg-[#E5EDE2] text-[#2E3849]':'bg-[#F3EAD6] text-[#A6715C]'}`}>{f.pub?`🔓 ${t.pubBadge}`:`🔒 ${t.privBadge}`}</button></div>
+                  <input type="text" value={f.val} onChange={(e) => setFields((prev) => ({...prev,[it.key]:{...f,val:e.target.value}}))} className={inputClass} />
+                </div>;
               })}
+            </section>
+            <div className="flex gap-3">
+              <button type="button" onClick={() => setStage('home')} className="flex-1 py-3 rounded-xl border border-[#D4D0BE] text-sm font-semibold">{label('Answer later','बाद में उत्तर दें')}</button>
+              <button type="button" onClick={() => { saveUserRecord({...currentUser,profileFields:fields,profileContext:context}); setStage('home'); }} className="flex-1 py-3 rounded-xl bg-[#6C7D6B] text-white font-semibold text-sm">{label('Save profile','प्रोफ़ाइल सहेजें')}</button>
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                saveUserRecord({ ...currentUser, profileFields: fields });
-                setStage('home');
-              }}
-              className="w-full py-3.5 rounded-xl bg-[#6C7D6B] text-white font-semibold text-sm"
-            >
-              {lang === 'hi' ? 'अन्वेषण पोर्टल खोलें' : 'Enter Anveshan Portal'}
-            </button>
           </div>
         </div>
       );
